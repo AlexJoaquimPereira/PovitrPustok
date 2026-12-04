@@ -176,15 +176,19 @@ gitignored and metadata-only manifests are committed. The two editions add about
 13 MiB to the APK and up to 46 MiB of internal storage when every book is opened.
 
 `ReadingPreferences.readingEditionId` is the persisted reading choice; the
-Reader resolves a blank route argument from that preference (an explicit
-edition still wins), and the Books/Book Chapters screens list and name the
-selected edition. English editions make the English TTS path reachable. Room is
+Reader and Search resolve a blank route argument from that preference (an
+explicit edition still wins, and a preference change re-runs an implicit
+request), and the Books/Book Chapters screens list and name the selected
+edition. Search is edition-aware end to end: `BibleSearchRepository` opens the
+edition's per-book indexes, `BibleCatalog.forEdition` scopes the corpus and the
+book filter, and the same FTS5-or-scan fallback applies per edition. English
+editions make the English TTS path reachable, and the reader hides the 29 WEBC
+note-only verses (empty source text) so no blank rows render. Room is
 unchanged: bookmarks remain edition-agnostic `VerseAnchor`s and opening one in
 another edition is best-effort because verse numbering differs (for example the
-DRA follows Vulgate numbering). Search still uses the Konkani default until its
-edition wiring is extended. Edition tests: `BibleEditionTest`,
+DRA follows Vulgate numbering). Edition tests: `BibleEditionTest`,
 `AssetBibleDatabaseProviderEditionTest`, `BibleRepositoryEditionTest`,
-`EditionManifestTest`.
+`EditionManifestTest`, `BibleSearchRepositoryTest`.
 
 ## Content packs
 
