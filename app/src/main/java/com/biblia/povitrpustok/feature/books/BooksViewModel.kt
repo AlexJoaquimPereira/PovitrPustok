@@ -69,7 +69,12 @@ class BooksViewModel @Inject constructor(
     }
 
     /** Re-runs the title scan after a failure (banner Retry button). */
-    fun retry() = loadTitles()
+    fun retry() {
+        // The corpus scan belongs to the Konkani edition; an English state
+        // can never show the failure banner, and a stray retry must not
+        // overwrite its catalog names with Konkani ones.
+        if (!BibleEditions.isEnglish(_uiState.value.editionId)) loadTitles()
+    }
 
     private fun selectEdition(editionId: String) {
         // A scan for the previous edition must not land in the new state.

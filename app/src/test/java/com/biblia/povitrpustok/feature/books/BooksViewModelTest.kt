@@ -113,6 +113,27 @@ class BooksViewModelTest {
     }
 
     @Test
+    fun retry_does_not_scan_the_konkani_corpus_while_english() = runTest(dispatcher.scheduler) {
+        val repository = FakeBookTitleRepository()
+        val preferences = FakeReadingPreferencesRepository(
+            ReadingPreferences(readingEditionId = BibleEditions.WEBC_ID)
+        )
+        val viewModel = BooksViewModel(repository, FakeBookmarkRepository(), preferences)
+        advanceUntilIdle()
+        assertEquals("an English edition never scans", 0, repository.callCount)
+
+        viewModel.retry()
+        advanceUntilIdle()
+
+        assertEquals(
+            "a stray retry must not put Konkani names in an English state",
+            0,
+            repository.callCount
+        )
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
     fun retry_after_failure_recovers_and_clears_the_banner() = runTest(dispatcher.scheduler) {
         val repository = FakeBookTitleRepository(
             failure = BibleDatabaseAccessException("corpus unavailable")
