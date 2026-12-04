@@ -8,6 +8,7 @@ import com.biblia.povitrpustok.core.database.AssetBibleDatabaseProvider
 import com.biblia.povitrpustok.core.result.BibleDataException
 import com.biblia.povitrpustok.core.result.BibleDatabaseAccessException
 import com.biblia.povitrpustok.core.result.CorruptBibleDatabaseException
+import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.repository.BibleSearchRepository
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -29,7 +30,12 @@ import org.junit.runner.RunWith
  *  - "sorvespor" across 55 books, "dev" across 66 books
  *  - "mhonn" in both Job chapter records with number 26 (positions 26, 27)
  *  - "gorbhest" in the Genesis 16:11-12 range verse
+ *
+ * The Konkani cases below deliberately exercise the deprecated edition-less
+ * overloads: they are the legacy default-edition contract and must keep
+ * working.
  */
+@Suppress("DEPRECATION")
 @RunWith(AndroidJUnit4::class)
 class BibleSearchRepositoryInstrumentedTest {
 
@@ -70,6 +76,42 @@ class BibleSearchRepositoryInstrumentedTest {
     @Test
     fun no_results_returns_empty_list() = runBlocking {
         assertTrue(repository.search("\"zzzqqqxxx\"").isEmpty())
+    }
+
+    /** The English editions are searchable through their own subtrees. */
+    @Test
+    fun english_editions_search_their_own_texts() = runBlocking {
+        for (editionId in listOf(BibleEditions.WEBC_ID, BibleEditions.DRA_ID)) {
+            val outcome = repository.searchWithDiagnostics(
+                "beginning",
+                bookIds = listOf("Utpoti"),
+                limit = 5,
+                editionId = editionId
+            )
+            assertTrue("$editionId search must not fail", outcome.failures.isEmpty())
+            assertTrue("$editionId must find Genesis 1:1 text", outcome.results.isNotEmpty())
+            assertEquals("Utpoti", outcome.results.first().bookId)
+            assertTrue(outcome.results.first().snippet.isNotBlank())
+        }
+    }
+
+    /**
+     * A corpus-wide English search stays bounded: the 73-book scan fallback
+     * (the emulator has no FTS5) must finish well inside the first-search
+     * budget and return at most the default limit of rows.
+     */
+    @Test
+    fun english_edition_whole_corpus_search_stays_bounded() = runBlocking {
+        val start = System.nanoTime()
+        val results = repository.search(
+            "beginning",
+            limit = 50,
+            editionId = BibleEditions.WEBC_ID
+        )
+        val ms = (System.nanoTime() - start) / 1_000_000
+        assertTrue("WEBC corpus-wide search took ${ms}ms", ms < 30_000)
+        assertTrue("results must respect the limit", results.size <= 50)
+        assertTrue("corpus-wide search must return hits", results.isNotEmpty())
     }
 
     @Test

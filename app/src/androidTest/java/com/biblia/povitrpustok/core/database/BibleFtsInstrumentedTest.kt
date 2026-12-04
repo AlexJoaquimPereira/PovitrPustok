@@ -19,7 +19,11 @@ import org.junit.runner.RunWith
  * level: some OEM builds (observed on an API 31 MIUI device) omit it. These
  * tests therefore skip when the module is absent; the scan fallback is covered
  * by BibleDatabaseSearchFallbackTest and the repository instrumented tests.
+ *
+ * The cases below deliberately exercise the deprecated edition-less search
+ * overloads: they are the legacy default-edition contract.
  */
+@Suppress("DEPRECATION")
 @RunWith(AndroidJUnit4::class)
 class BibleFtsInstrumentedTest {
 

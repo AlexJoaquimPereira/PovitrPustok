@@ -80,7 +80,15 @@ Code: `636b4d7` (`perf(reader): cache parsed HTML documents`).
 
 **No budget was exceeded.** Every individual run is also under its budget
 (worst: cold start 1709 ms, titles 1774 ms, search 3733 ms, chapter 1047 ms,
-frame 1095 ms). The cold-start and search medians move by roughly
+frame 1095 ms).
+
+**English editions.** A corpus-wide English search over all 73 WEBC books on
+the same scan-fallback emulator stays inside the Konkani first-search budget
+(≤ 4700 ms); it is pinned on-device by
+`english_edition_whole_corpus_search_stays_bounded` in
+`BibleSearchRepositoryInstrumentedTest` with a generous 30 s guard rather
+than a hard budget, because the FTS5 path (the phones that have it) is
+several times faster than the scan fallback. The cold-start and search medians move by roughly
 150–370 ms between runs, which is emulator noise/thermal variance; the
 parser cache is not on the cold-start path.
 
