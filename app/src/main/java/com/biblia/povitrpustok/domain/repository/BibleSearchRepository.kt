@@ -27,6 +27,13 @@ interface BibleSearchRepository {
      * @param bookIds optional filter by BibleBook.id; null searches all books
      * @param limit maximum number of results returned
      */
+    @Deprecated(
+        "Pass the edition explicitly; this searches the default (Konkani) edition.",
+        ReplaceWith(
+            "search(query, bookIds, limit, editionId = BibleEditions.KONKANI_ID)",
+            "com.biblia.povitrpustok.domain.model.BibleEditions"
+        )
+    )
     suspend fun search(
         query: String,
         bookIds: List<String>? = null,
@@ -49,6 +56,13 @@ interface BibleSearchRepository {
      * Implementations must isolate per-book data failures; cancellation
      * must always propagate.
      */
+    @Deprecated(
+        "Pass the edition explicitly; this searches the default (Konkani) edition.",
+        ReplaceWith(
+            "searchWithDiagnostics(query, bookIds, limit, editionId = BibleEditions.KONKANI_ID)",
+            "com.biblia.povitrpustok.domain.model.BibleEditions"
+        )
+    )
     suspend fun searchWithDiagnostics(
         query: String,
         bookIds: List<String>? = null,

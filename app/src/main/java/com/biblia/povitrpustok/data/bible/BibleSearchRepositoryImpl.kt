@@ -48,6 +48,13 @@ class BibleSearchRepositoryImpl @Inject constructor(
     private val provider: BibleDatabaseProvider
 ) : BibleSearchRepository {
 
+    @Deprecated(
+        "Pass the edition explicitly; this searches the default (Konkani) edition.",
+        ReplaceWith(
+            "searchWithDiagnostics(query, bookIds, limit, editionId = BibleEditions.KONKANI_ID)",
+            "com.biblia.povitrpustok.domain.model.BibleEditions"
+        )
+    )
     override suspend fun search(
         query: String,
         bookIds: List<String>?,
@@ -61,6 +68,13 @@ class BibleSearchRepositoryImpl @Inject constructor(
         editionId: String
     ): List<SearchResult> = searchWithDiagnostics(query, bookIds, limit, editionId).results
 
+    @Deprecated(
+        "Pass the edition explicitly; this searches the default (Konkani) edition.",
+        ReplaceWith(
+            "searchWithDiagnostics(query, bookIds, limit, editionId = BibleEditions.KONKANI_ID)",
+            "com.biblia.povitrpustok.domain.model.BibleEditions"
+        )
+    )
     override suspend fun searchWithDiagnostics(
         query: String,
         bookIds: List<String>?,

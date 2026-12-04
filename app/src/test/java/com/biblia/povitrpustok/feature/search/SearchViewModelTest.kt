@@ -58,6 +58,7 @@ class SearchViewModelTest {
         var failures: List<SearchFailure> = emptyList()
         var failure: Exception? = null
 
+        @Suppress("OVERRIDE_DEPRECATION")
         override suspend fun search(
             query: String,
             bookIds: List<String>?,
@@ -71,6 +72,7 @@ class SearchViewModelTest {
             editionId: String
         ): List<SearchResult> = searchWithDiagnostics(query, bookIds, limit, editionId).results
 
+        @Suppress("OVERRIDE_DEPRECATION")
         override suspend fun searchWithDiagnostics(
             query: String,
             bookIds: List<String>?,

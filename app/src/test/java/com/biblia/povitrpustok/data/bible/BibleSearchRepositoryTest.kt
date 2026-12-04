@@ -57,6 +57,7 @@ class BibleSearchRepositoryTest {
     }
 
     @Test
+    @Suppress("DEPRECATION")
     fun empty_query_returns_empty_without_opening_any_database() = runBlocking {
         val counting = CountingProvider(AssetBibleDatabaseProvider(context))
         val repository = BibleSearchRepositoryImpl(counting)
@@ -67,6 +68,7 @@ class BibleSearchRepositoryTest {
     }
 
     @Test
+    @Suppress("DEPRECATION")
     fun search_works_without_fts5_and_returns_real_hits() = runBlocking {
         assumeFalse(
             "Real-corpus test skipped: no private corpus artifact in this run.",
