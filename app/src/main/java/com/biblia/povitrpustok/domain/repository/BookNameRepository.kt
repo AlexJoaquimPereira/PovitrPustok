@@ -22,13 +22,14 @@ interface BookNameRepository {
     suspend fun displayName(bookId: String): String
 
     /**
-     * Edition-aware name. The default keeps the existing (Konkani) behaviour
-     * for implementations and callers that are not edition-aware yet.
+     * Edition-aware name. [editionId] selects the language: the Konkani
+     * edition resolves the corpus title, an English edition uses the
+     * catalog's English name.
      */
     suspend fun displayName(
         bookId: String,
         editionId: String = BibleEditions.KONKANI_ID
-    ): String = displayName(bookId)
+    ): String
 
     /**
      * Resolves names for [bookIds]; unresolved/absent ids still get the
@@ -36,9 +37,9 @@ interface BookNameRepository {
      */
     suspend fun displayNames(bookIds: Collection<String>): Map<String, String>
 
-    /** Edition-aware bulk resolution; defaults to the Konkani behaviour. */
+    /** Edition-aware bulk resolution. */
     suspend fun displayNames(
         bookIds: Collection<String>,
         editionId: String = BibleEditions.KONKANI_ID
-    ): Map<String, String> = displayNames(bookIds)
+    ): Map<String, String>
 }
