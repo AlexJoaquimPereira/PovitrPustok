@@ -10,6 +10,7 @@ import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.Bookmark
 import com.biblia.povitrpustok.domain.model.Chapter
 import com.biblia.povitrpustok.domain.model.ReaderPassageSpec
+import com.biblia.povitrpustok.domain.model.Verse
 import com.biblia.povitrpustok.domain.model.VerseAnchor
 import com.biblia.povitrpustok.domain.repository.BibleRepository
 import com.biblia.povitrpustok.domain.repository.BookNameRepository
@@ -197,15 +198,18 @@ class ReaderViewModel @Inject constructor(
                         .groupBy { it.chapterPosition }
                         .map { (position, specs) ->
                             val content = chapterContents.getValue(position)
-                            val firstVerse = content.verses.firstOrNull()?.verseStart ?: 1
-                            val lastVerse = content.verses.lastOrNull()?.verseEnd ?: firstVerse
+                            // Range defaults use the presentable list so a
+                            // hidden (empty) edge verse never names its number.
+                            val firstVerse = content.verses.presentable().firstOrNull()?.verseStart ?: 1
+                            val lastVerse = content.verses.presentable().lastOrNull()?.verseEnd
+                                ?: firstVerse
                             val ranges = specs.map { spec ->
                                 (spec.verseStart ?: firstVerse)..(spec.verseEnd ?: lastVerse)
                             }
                             ReaderChapterPassage(
                                 chapter = content.chapter,
                                 headings = content.headings,
-                                verses = content.verses,
+                                verses = content.verses.presentable(),
                                 passage = ReaderPassage(
                                     verseStart = ranges.first().first,
                                     verseEnd = ranges.last().last,
@@ -215,7 +219,7 @@ class ReaderViewModel @Inject constructor(
                         }
                     val target = chapterContents.values
                         .firstNotNullOfOrNull { content ->
-                            content.verses.targetFor(targetVerseId, targetVerseNumber)
+                            content.verses.presentable().targetFor(targetVerseId, targetVerseNumber)
                         }
                     _uiState.value = ReaderUiState(
                         book = book,
@@ -223,7 +227,7 @@ class ReaderViewModel @Inject constructor(
                         chapter = firstContent.chapter,
                         chapters = chapters,
                         headings = firstContent.headings,
-                        verses = firstContent.verses,
+                        verses = firstContent.verses.presentable(),
                         isLoading = false,
                         targetVerseId = target?.id,
                         targetMissing = (targetVerseId != null || targetVerseNumber != null) &&
@@ -241,7 +245,7 @@ class ReaderViewModel @Inject constructor(
                 }
 
                 val content = repository.getChapter(bookId, chapterPosition, resolvedEditionId)
-                val target = content.verses.targetFor(targetVerseId, targetVerseNumber)
+                val target = content.verses.presentable().targetFor(targetVerseId, targetVerseNumber)
                 val passage = if (passageStart != null && passageEnd != null && passageEnd >= passageStart) {
                     ReaderPassage(passageStart, passageEnd)
                 } else {
@@ -253,7 +257,7 @@ class ReaderViewModel @Inject constructor(
                     chapter = content.chapter,
                     chapters = chapters,
                     headings = content.headings,
-                    verses = content.verses,
+                    verses = content.verses.presentable(),
                     isLoading = false,
                     targetVerseId = if (target != null) target.id else null,
                     targetMissing = (targetVerseId != null || targetVerseNumber != null) &&
@@ -580,17 +584,17 @@ class ReaderViewModel @Inject constructor(
     }
 
     /** Resolves a verse id against the rendered verses, including passage chapters. */
-    private fun ReaderUiState.findVerse(verseId: Long): com.biblia.povitrpustok.domain.model.Verse? =
+    private fun ReaderUiState.findVerse(verseId: Long): Verse? =
         verses.firstOrNull { it.id == verseId }
             ?: passageChapters
                 .asSequence()
                 .flatMap { it.verses.asSequence() }
                 .firstOrNull { it.id == verseId }
 
-    private fun List<com.biblia.povitrpustok.domain.model.Verse>.targetFor(
+    private fun List<Verse>.targetFor(
         targetVerseId: Long?,
         targetVerseNumber: Int?
-    ): com.biblia.povitrpustok.domain.model.Verse? = when {
+    ): Verse? = when {
         targetVerseId != null -> firstOrNull { it.id == targetVerseId }
         targetVerseNumber != null -> firstOrNull { verse ->
             verse.verseStart <= targetVerseNumber &&
@@ -598,6 +602,14 @@ class ReaderViewModel @Inject constructor(
         }
         else -> null
     }
+
+    /**
+     * Verses the reader renders. The WEBC edition keeps a handful of
+     * note-only verses with no text (numbering placeholders from the
+     * source); rendering them would show empty rows, so the reader skips
+     * them everywhere a verse list is displayed, selected or spoken.
+     */
+    private fun List<Verse>.presentable(): List<Verse> = filter { it.html.isNotBlank() }
 
     /** Sequential previous chapter by position (stays inside the book). */
     fun previous() {

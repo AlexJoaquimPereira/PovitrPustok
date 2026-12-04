@@ -157,6 +157,77 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun empty_note_only_verses_are_hidden_from_the_reader() = runTest(dispatcher.scheduler) {
+        val bookId = "jakob"
+        val ch1 = chapter(bookId, number = 1, position = 1)
+        val withEmpty = ChapterContent(
+            chapter = ch1,
+            headings = emptyList(),
+            verses = listOf(
+                Verse(
+                    id = 1, chapterId = ch1.id, chapterNumber = 1,
+                    verseStart = 1, verseEnd = 1, html = "Verse one.", plainText = "Verse one."
+                ),
+                // WEBC-style note-only verse: the versifier keeps the
+                // number but the source text is empty.
+                Verse(
+                    id = 2, chapterId = ch1.id, chapterNumber = 1,
+                    verseStart = 2, verseEnd = 2, html = "", plainText = ""
+                ),
+                Verse(
+                    id = 3, chapterId = ch1.id, chapterNumber = 1,
+                    verseStart = 3, verseEnd = 3, html = "Verse three.", plainText = "Verse three."
+                )
+            )
+        )
+        val repository = FakeRepository(
+            chapterLists = mapOf(bookId to listOf(ch1)),
+            contents = mapOf(bookId to mapOf(1 to withEmpty))
+        )
+        val viewModel = ReaderViewModel(repository, FakeBookmarkRepository(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
+        viewModel.load(bookId, 1)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(
+            "the empty row must not render between its neighbours",
+            listOf(1L, 3L),
+            state.verses.map { it.id }
+        )
+    }
+
+    @Test
+    fun targeting_an_empty_note_only_verse_reports_it_missing() = runTest(dispatcher.scheduler) {
+        val bookId = "jakob"
+        val ch1 = chapter(bookId, number = 1, position = 1)
+        val withEmpty = ChapterContent(
+            chapter = ch1,
+            headings = emptyList(),
+            verses = listOf(
+                Verse(
+                    id = 1, chapterId = ch1.id, chapterNumber = 1,
+                    verseStart = 1, verseEnd = 1, html = "Verse one.", plainText = "Verse one."
+                ),
+                Verse(
+                    id = 2, chapterId = ch1.id, chapterNumber = 1,
+                    verseStart = 2, verseEnd = 2, html = "", plainText = ""
+                )
+            )
+        )
+        val repository = FakeRepository(
+            chapterLists = mapOf(bookId to listOf(ch1)),
+            contents = mapOf(bookId to mapOf(1 to withEmpty))
+        )
+        val viewModel = ReaderViewModel(repository, FakeBookmarkRepository(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
+        viewModel.load(bookId, 1, targetVerseId = 2L)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue("an empty verse cannot be highlighted", state.targetMissing)
+        assertNull(state.targetVerseId)
+    }
+
+    @Test
     fun passages_load_every_chapter_and_observe_their_bookmarks() =
         runTest(dispatcher.scheduler) {
             val bookId = "jakob"
