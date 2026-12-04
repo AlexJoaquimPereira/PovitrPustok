@@ -31,7 +31,6 @@ import com.biblia.povitrpustok.feature.more.MoreScreen
 import com.biblia.povitrpustok.feature.reader.ReaderScreen
 import com.biblia.povitrpustok.feature.reference.ReferenceEntryScreen
 import com.biblia.povitrpustok.feature.search.SearchScreen
-import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.feature.settings.SettingsScreen
 import com.biblia.povitrpustok.ui.HomeScreen
 
@@ -290,15 +289,21 @@ fun PovitrPustokNavHost(
             arguments = listOf(
                 navArgument("editionId") {
                     type = NavType.StringType
-                    defaultValue = BibleEditions.KONKANI_ID
+                    // Blank follows the reading preference, like the reader.
+                    defaultValue = ""
                 }
             )
         ) {
             SearchScreen(
                 onBack = { navController.popBackStack() },
-                onOpenResult = { result ->
+                onOpenResult = { result, editionArg ->
                     navController.navigate(
-                        AppDestination.reader(result.bookId, result.chapterPosition, result.verseId)
+                        AppDestination.reader(
+                            result.bookId,
+                            result.chapterPosition,
+                            result.verseId,
+                            editionId = editionArg.takeIf { it.isNotBlank() }
+                        )
                     )
                 }
             )

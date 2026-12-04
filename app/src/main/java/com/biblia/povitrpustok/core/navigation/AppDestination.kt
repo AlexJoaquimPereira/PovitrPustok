@@ -42,6 +42,7 @@ object AppDestination {
      */
     const val READER = "reader/{bookId}/{chapterPosition}?verseId={verseId}&verseStart={verseStart}&verseEnd={verseEnd}&passages={passages}&targetVerse={targetVerse}&editionId={editionId}"
 
+    /** Search over the edition named by the optional `editionId` argument; blank follows the reading preference. */
     const val SEARCH = "search?editionId={editionId}"
 
     const val REFERENCE_ENTRY = "reference"

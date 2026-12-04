@@ -7,8 +7,10 @@ import com.biblia.povitrpustok.core.database.BibleDatabase
 import com.biblia.povitrpustok.core.database.BibleDatabaseProvider
 import com.biblia.povitrpustok.core.database.BibleVerseHit
 import com.biblia.povitrpustok.core.result.BibleDatabaseAccessException
+import com.biblia.povitrpustok.core.result.BibleEditionNotFoundException
 import com.biblia.povitrpustok.domain.model.BibleBook
 import com.biblia.povitrpustok.domain.model.BibleCatalog
+import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.Testament
 import com.biblia.povitrpustok.testutil.CorpusAvailabilityRule
 import kotlinx.coroutines.CoroutineStart
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Test
@@ -85,6 +88,57 @@ class BibleSearchRepositoryTest {
         } finally {
             provider.close()
         }
+    }
+
+    /** The English editions are searchable in their own subtrees. */
+    @Test
+    fun english_editions_search_their_own_texts() = runBlocking {
+        assumeFalse(
+            "Real-edition test skipped: no English edition assets in this run.",
+            System.getProperty(CorpusAvailabilityRule.CORPUS_SKIP_PROPERTY) == "true"
+        )
+        val provider = AssetBibleDatabaseProvider(context)
+        try {
+            val repository = BibleSearchRepositoryImpl(provider)
+            val webc = repository.searchWithDiagnostics(
+                "beginning",
+                bookIds = listOf("Utpoti"),
+                limit = 5,
+                editionId = BibleEditions.WEBC_ID
+            )
+            assertTrue("WEBC search must not fail", webc.failures.isEmpty())
+            assertTrue("WEBC must find Genesis 1:1 text", webc.results.isNotEmpty())
+            assertEquals("Utpoti", webc.results.first().bookId)
+
+            val dra = repository.searchWithDiagnostics(
+                "beginning",
+                bookIds = listOf("Utpoti"),
+                limit = 5,
+                editionId = BibleEditions.DRA_ID
+            )
+            assertTrue("DRA search must not fail", dra.failures.isEmpty())
+            assertTrue("DRA must find Genesis 1:1 text", dra.results.isNotEmpty())
+        } finally {
+            provider.close()
+        }
+    }
+
+    /** An unshipped edition id is rejected before any database work. */
+    @Test
+    fun unknown_edition_throws_without_touching_databases() = runBlocking {
+        val counting = CountingProvider(AssetBibleDatabaseProvider(context))
+        val repository = BibleSearchRepositoryImpl(counting)
+
+        try {
+            repository.searchWithDiagnostics("subhagi", null, 10, "bogus-edition")
+            fail("an unknown edition must be rejected")
+        } catch (expected: BibleEditionNotFoundException) {
+            assertEquals(
+                "No Bible edition with id 'bogus-edition'",
+                expected.message
+            )
+        }
+        assertTrue("the rejected edition must not open databases", counting.openedBooks.isEmpty())
     }
 
     /**

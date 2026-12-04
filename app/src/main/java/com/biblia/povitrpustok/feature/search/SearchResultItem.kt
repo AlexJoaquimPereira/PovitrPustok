@@ -27,6 +27,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.biblia.povitrpustok.R
 import com.biblia.povitrpustok.domain.model.BibleCatalog
+import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.SearchResult
 import com.biblia.povitrpustok.ui.components.englishBookNameVisible
 
@@ -35,8 +36,10 @@ import com.biblia.povitrpustok.ui.components.englishBookNameVisible
  * reference, and a plain-text snippet. [bookName] is the resolved name from
  * [com.biblia.povitrpustok.domain.repository.BookNameRepository]; the static
  * [BibleCatalog] is only the fallback (F-12), so the row never waits on a
- * lookup. The snippet is the FTS5 text_plain window — raw HTML is never
- * displayed and canonical verses.text is never touched by search rendering.
+ * lookup. The fallback follows [editionId] so an English edition shows
+ * English names; the English subtitle is only for the Konkani edition. The
+ * snippet is the FTS5 text_plain window — raw HTML is never displayed and
+ * canonical verses.text is never touched by search rendering.
  */
 @Composable
 fun SearchResultItem(
@@ -44,11 +47,14 @@ fun SearchResultItem(
     query: String = "",
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    bookName: String? = null
+    bookName: String? = null,
+    editionId: String = BibleEditions.KONKANI_ID
 ) {
     val book = remember(result.bookId) { BibleCatalog.byId(result.bookId) }
-    val displayName = bookName ?: book?.displayName ?: result.bookId
-    val showEnglish = englishBookNameVisible()
+    val displayName = bookName
+        ?: book?.let { BibleCatalog.displayNameFor(it.id, editionId) }
+        ?: result.bookId
+    val showEnglish = !BibleEditions.isEnglish(editionId) && englishBookNameVisible()
     val highlight = SpanStyle(
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.SemiBold

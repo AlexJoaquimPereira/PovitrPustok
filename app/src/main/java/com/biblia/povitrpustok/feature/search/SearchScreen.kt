@@ -58,12 +58,14 @@ import com.biblia.povitrpustok.ui.components.ErrorState
  *
  * The UI never executes SQL, never touches SQLite, and never parses HTML:
  * it drives [SearchViewModel] and renders plain-text snippets. Result taps
- * navigate to the reader with stable identifiers (bookId + chapterPosition).
+ * navigate to the reader with stable identifiers (bookId + chapterPosition)
+ * and the search's raw edition argument, so the result opens in the edition
+ * it came from.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    onOpenResult: (SearchResult) -> Unit,
+    onOpenResult: (SearchResult, String) -> Unit,
     onBack: () -> Unit,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
@@ -133,6 +135,7 @@ fun SearchScreen(
 
             BookFilterRow(
                 selectedBookId = state.selectedBookId,
+                editionId = state.editionId,
                 bookNames = state.bookNames,
                 onSelect = viewModel::onBookFilterChange,
                 modifier = Modifier.padding(horizontal = 16.dp)
@@ -211,11 +214,12 @@ fun SearchScreen(
                         // F-28: the hairline sits between rows only, outside the
                         // clickable row, so it is never part of the merged node.
                         Column {
-                            SearchResultItem(
+                                SearchResultItem(
                                 result = result,
                                 query = state.query,
-                                onClick = { onOpenResult(result) },
-                                bookName = state.bookNames[result.bookId]
+                                onClick = { onOpenResult(result, state.editionArg) },
+                                bookName = state.bookNames[result.bookId],
+                                editionId = state.editionId
                             )
                             if (index < state.results.lastIndex) {
                                 HorizontalDivider(
@@ -263,10 +267,11 @@ private fun SearchErrorBanner(
     }
 }
 
-/** Compact book filter: "All Bible" plus every catalog book (by id). */
+/** Compact book filter: "All Bible" plus every book of the searched edition. */
 @Composable
 private fun BookFilterRow(
     selectedBookId: String?,
+    editionId: String,
     bookNames: Map<String, String>,
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier
@@ -284,7 +289,7 @@ private fun BookFilterRow(
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 val bookName = selectedBookId?.let { id ->
-                    bookNames[id] ?: BibleCatalog.byId(id)?.displayName
+                    bookNames[id] ?: BibleCatalog.displayNameFor(id, editionId)
                 }
                 Text(
                     text = bookName ?: stringResource(R.string.search_all_bible),
@@ -299,9 +304,9 @@ private fun BookFilterRow(
                         onSelect(null)
                     }
                 )
-                BibleCatalog.books.forEach { book ->
+                BibleCatalog.forEdition(editionId).forEach { book ->
                     DropdownMenuItem(
-                        text = { Text(bookNames[book.id] ?: book.displayName) },
+                        text = { Text(bookNames[book.id] ?: BibleCatalog.displayNameFor(book.id, editionId)) },
                         onClick = {
                             expanded = false
                             onSelect(book.id)

@@ -1,9 +1,11 @@
 package com.biblia.povitrpustok.feature.search
 
 import com.biblia.povitrpustok.testutil.FakeBookNameRepository
+import com.biblia.povitrpustok.testutil.FakeReadingPreferencesRepository
 
 import androidx.lifecycle.SavedStateHandle
 import com.biblia.povitrpustok.core.result.BibleDatabaseAccessException
+import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.SearchFailure
 import com.biblia.povitrpustok.domain.model.SearchOutcome
 import com.biblia.povitrpustok.domain.model.SearchResult
@@ -50,6 +52,7 @@ class SearchViewModelTest {
         var callCount = 0
         var lastQuery: String? = null
         var lastBookIds: List<String>? = null
+        var lastEditionId: String? = null
         var gate: CompletableDeferred<Unit>? = null
         var results: List<SearchResult> = emptyList()
         var failures: List<SearchFailure> = emptyList()
@@ -61,14 +64,29 @@ class SearchViewModelTest {
             limit: Int
         ): List<SearchResult> = searchWithDiagnostics(query, bookIds, limit).results
 
+        override suspend fun search(
+            query: String,
+            bookIds: List<String>?,
+            limit: Int,
+            editionId: String
+        ): List<SearchResult> = searchWithDiagnostics(query, bookIds, limit, editionId).results
+
         override suspend fun searchWithDiagnostics(
             query: String,
             bookIds: List<String>?,
             limit: Int
+        ): SearchOutcome = searchWithDiagnostics(query, bookIds, limit, BibleEditions.KONKANI_ID)
+
+        override suspend fun searchWithDiagnostics(
+            query: String,
+            bookIds: List<String>?,
+            limit: Int,
+            editionId: String
         ): SearchOutcome {
             callCount++
             lastQuery = query
             lastBookIds = bookIds
+            lastEditionId = editionId
             gate?.await()
             failure?.let { throw it }
             return SearchOutcome(results = results, failures = failures)
@@ -91,7 +109,7 @@ class SearchViewModelTest {
         val repository = FakeSearchRepository().apply {
             results = listOf(result())
         }
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent() // start the debounce collector before emitting
 
         // rapid keystrokes: only the last query is searched, after debounce
@@ -117,7 +135,7 @@ class SearchViewModelTest {
     @Test
     fun empty_query_never_touches_the_repository() = runTest(dispatcher.scheduler) {
         val repository = FakeSearchRepository()
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent()
 
         viewModel.onQueryChange("   ")
@@ -132,7 +150,7 @@ class SearchViewModelTest {
     @Test
     fun no_results_yields_empty_state() = runTest(dispatcher.scheduler) {
         val repository = FakeSearchRepository()
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent()
 
         viewModel.onQueryChange("zzzqqqxxx")
@@ -150,7 +168,7 @@ class SearchViewModelTest {
         val repository = FakeSearchRepository().apply {
             failure = BibleDatabaseAccessException("boom")
         }
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent()
 
         viewModel.onQueryChange("dev")
@@ -172,7 +190,8 @@ class SearchViewModelTest {
             repository,
             BibleSearchQueryParser(),
             SavedStateHandle(),
-            FakeBookNameRepository()
+            FakeBookNameRepository(),
+            FakeReadingPreferencesRepository()
         )
         runCurrent()
 
@@ -204,7 +223,7 @@ class SearchViewModelTest {
         val repository = FakeSearchRepository().apply {
             results = listOf(result())
         }
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent()
 
         viewModel.onQueryChange("dev")
@@ -226,7 +245,7 @@ class SearchViewModelTest {
             results = listOf(result())
             failures = listOf(SearchFailure("Amos", "bad index"))
         }
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent()
 
         viewModel.onQueryChange("dev")
@@ -244,7 +263,7 @@ class SearchViewModelTest {
             results = listOf(result())
             failures = listOf(SearchFailure("Amos", "bad index"), SearchFailure("Esther", "bad index"))
         }
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent()
 
         viewModel.onQueryChange("dev")
@@ -261,7 +280,7 @@ class SearchViewModelTest {
         val repository = FakeSearchRepository().apply {
             failures = listOf(SearchFailure("Amos", "bad index"), SearchFailure("Esther", "bad index"))
         }
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent()
 
         viewModel.onQueryChange("dev")
@@ -284,7 +303,7 @@ class SearchViewModelTest {
             this.gate = gate
             results = listOf(result(bookId = "jakob", position = 2))
         }
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), SavedStateHandle(), FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent()
 
         viewModel.onQueryChange("first")
@@ -310,7 +329,7 @@ class SearchViewModelTest {
             mapOf("search_query" to "subhagi", "search_book_filter" to "jakob")
         )
         val repository = FakeSearchRepository()
-        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), handle, FakeBookNameRepository())
+        val viewModel = SearchViewModel(repository, BibleSearchQueryParser(), handle, FakeBookNameRepository(), FakeReadingPreferencesRepository())
         runCurrent()
 
         assertEquals("subhagi", viewModel.uiState.value.query)
@@ -339,7 +358,8 @@ class SearchViewModelTest {
             repository,
             BibleSearchQueryParser(),
             SavedStateHandle(),
-            FakeBookNameRepository()
+            FakeBookNameRepository(),
+            FakeReadingPreferencesRepository()
         )
         runCurrent()
 
@@ -349,4 +369,76 @@ class SearchViewModelTest {
 
         assertEquals("Jakobachem", viewModel.uiState.value.bookNames["jakob"])
     }
+
+    @Test
+    fun blank_edition_argument_follows_the_preference_and_reloads_on_change() =
+        runTest(dispatcher.scheduler) {
+            val repository = FakeSearchRepository().apply { results = listOf(result()) }
+            val preferences = FakeReadingPreferencesRepository(
+                com.biblia.povitrpustok.domain.model.ReadingPreferences(
+                    readingEditionId = BibleEditions.WEBC_ID
+                )
+            )
+            val viewModel = SearchViewModel(
+                repository,
+                BibleSearchQueryParser(),
+                SavedStateHandle(),
+                FakeBookNameRepository(),
+                preferences
+            )
+            runCurrent()
+
+            viewModel.onQueryChange("subhagi")
+            advanceTimeBy(300)
+            advanceUntilIdle()
+
+            assertEquals("the blank argument searches the selected edition", "webc", repository.lastEditionId)
+            assertEquals("James", viewModel.uiState.value.bookNames["jakob"])
+
+            preferences.setReadingEdition(BibleEditions.DRA_ID)
+            advanceUntilIdle()
+
+            assertEquals(
+                "a preference change re-runs an implicit search",
+                "dra",
+                repository.lastEditionId
+            )
+        }
+
+    @Test
+    fun explicit_edition_argument_wins_and_ignores_the_preference() =
+        runTest(dispatcher.scheduler) {
+            val repository = FakeSearchRepository().apply { results = listOf(result()) }
+            val handle = SavedStateHandle(mapOf("editionId" to BibleEditions.DRA_ID))
+            val preferences = FakeReadingPreferencesRepository(
+                com.biblia.povitrpustok.domain.model.ReadingPreferences(
+                    readingEditionId = BibleEditions.WEBC_ID
+                )
+            )
+            val viewModel = SearchViewModel(
+                repository,
+                BibleSearchQueryParser(),
+                handle,
+                FakeBookNameRepository(),
+                preferences
+            )
+            runCurrent()
+
+            viewModel.onQueryChange("subhagi")
+            advanceTimeBy(300)
+            advanceUntilIdle()
+
+            assertEquals("dra", repository.lastEditionId)
+            assertEquals("James", viewModel.uiState.value.bookNames["jakob"])
+
+            val callsAfterLoad = repository.callCount
+            preferences.setReadingEdition(BibleEditions.KONKANI_ID)
+            advanceUntilIdle()
+
+            assertEquals(
+                "an explicit argument must not reload on a preference change",
+                callsAfterLoad,
+                repository.callCount
+            )
+        }
 }

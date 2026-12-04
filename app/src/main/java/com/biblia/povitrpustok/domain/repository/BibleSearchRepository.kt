@@ -1,6 +1,5 @@
 package com.biblia.povitrpustok.domain.repository
 
-import com.biblia.povitrpustok.core.result.BibleEditionNotFoundException
 import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.SearchOutcome
 import com.biblia.povitrpustok.domain.model.SearchResult
@@ -21,7 +20,8 @@ import com.biblia.povitrpustok.domain.model.SearchResult
 interface BibleSearchRepository {
 
     /**
-     * Searches the whole corpus, or only [bookIds] when provided.
+     * Searches the whole default (Konkani) corpus, or only [bookIds] when
+     * provided. New callers should use the edition-aware overload.
      *
      * @param query the prepared FTS5 expression; blank input returns no results
      * @param bookIds optional filter by BibleBook.id; null searches all books
@@ -33,13 +33,13 @@ interface BibleSearchRepository {
         limit: Int = 50
     ): List<SearchResult>
 
-    /** Edition-aware [search]; only the shipped Konkani edition is available. */
+    /** Edition-aware [search]; every shipped edition is searchable. */
     suspend fun search(
         query: String,
         bookIds: List<String>? = null,
         limit: Int = 50,
         editionId: String
-    ): List<SearchResult> = defaultEdition(editionId).let { search(query, bookIds, limit) }
+    ): List<SearchResult>
 
     /**
      * SEARCH-02: like [search], but a failure in one book's index does not
@@ -55,19 +55,11 @@ interface BibleSearchRepository {
         limit: Int = 50
     ): SearchOutcome
 
-    /** Edition-aware [searchWithDiagnostics]; only Konkani is available. */
+    /** Edition-aware [searchWithDiagnostics]; every shipped edition is searchable. */
     suspend fun searchWithDiagnostics(
         query: String,
         bookIds: List<String>? = null,
         limit: Int = 50,
         editionId: String
-    ): SearchOutcome = defaultEdition(editionId).let {
-        searchWithDiagnostics(query, bookIds, limit)
-    }
-
-    private fun defaultEdition(editionId: String) {
-        if (editionId != BibleEditions.KONKANI_ID) {
-            throw BibleEditionNotFoundException(editionId)
-        }
-    }
+    ): SearchOutcome
 }

@@ -1,5 +1,6 @@
 package com.biblia.povitrpustok.feature.search
 
+import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.SearchResult
 
 /**
@@ -27,5 +28,13 @@ data class SearchUiState(
      * Resolved display names for the result book ids (F-12), keyed by book
      * id. Kept in state so rows never resolve/block on a name themselves.
      */
-    val bookNames: Map<String, String> = emptyMap()
+    val bookNames: Map<String, String> = emptyMap(),
+    /** The edition the searches run in; decides book names and the filter canon. */
+    val editionId: String = BibleEditions.KONKANI_ID,
+    /**
+     * The raw `editionId` route argument: blank when the search follows the
+     * reading preference, the id when it was explicit. Result taps forward
+     * it to the reader, so an implicit search stays implicit end to end.
+     */
+    val editionArg: String = ""
 )
