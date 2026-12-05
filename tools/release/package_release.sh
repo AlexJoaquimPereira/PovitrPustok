@@ -103,6 +103,12 @@ aab_konkani_count=$(count_bible_assets "$aab" 'assets/bible/[^/]+\.sqlite$')
 aab_webc_count=$(count_bible_assets "$aab" 'assets/bible/webc/[^/]+\.sqlite$')
 aab_dra_count=$(count_bible_assets "$aab" 'assets/bible/dra/[^/]+\.sqlite$')
 aab_corpus_count=$((aab_konkani_count + aab_webc_count + aab_dra_count))
+xref_count=$(count_bible_assets "$apk" 'assets/xrefs/xrefs\.sqlite$')
+aab_xref_count=$(count_bible_assets "$aab" 'assets/xrefs/xrefs\.sqlite$')
+if [[ "$xref_count" -ne 1 || "$aab_xref_count" -ne 1 ]]; then
+    echo "release artifact has xref asset APK=$xref_count AAB=$aab_xref_count; expected 1 each (tools/xrefs)" >&2
+    exit 1
+fi
 for artifact in "APK:$konkani_count:$webc_count:$dra_count" "AAB:$aab_konkani_count:$aab_webc_count:$aab_dra_count"; do
     IFS=: read -r name konkani webc dra <<<"$artifact"
     if [[ "$konkani" -ne 73 || "$webc" -ne 73 || "$dra" -ne 73 ]]; then

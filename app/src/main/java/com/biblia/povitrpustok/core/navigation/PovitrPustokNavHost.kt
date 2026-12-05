@@ -22,6 +22,7 @@ import com.biblia.povitrpustok.feature.about.AboutScreen
 import com.biblia.povitrpustok.feature.about.AboutSourceEditionScreen
 import com.biblia.povitrpustok.feature.about.AboutTypefaceLicenseScreen
 import com.biblia.povitrpustok.feature.about.AboutWebcScreen
+import com.biblia.povitrpustok.feature.about.AboutXrefsScreen
 import com.biblia.povitrpustok.feature.books.BookChaptersScreen
 import com.biblia.povitrpustok.feature.books.BookIntroductionScreen
 import com.biblia.povitrpustok.feature.books.BooksScreen
@@ -239,6 +240,7 @@ fun PovitrPustokNavHost(
                 onOpenWebc = { navController.navigate(AppDestination.ABOUT_WEBC) },
                 onOpenDra = { navController.navigate(AppDestination.ABOUT_DRA) },
                 onOpenApi = { navController.navigate(AppDestination.ABOUT_API) },
+                onOpenXrefs = { navController.navigate(AppDestination.ABOUT_XREFS) },
                 onOpenLicenses = { navController.navigate(AppDestination.ABOUT_LICENSES) },
                 onOpenCredits = { navController.navigate(AppDestination.ABOUT_CREDITS) }
             )
@@ -258,6 +260,10 @@ fun PovitrPustokNavHost(
 
         composable(AppDestination.ABOUT_API) {
             AboutApiScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(AppDestination.ABOUT_XREFS) {
+            AboutXrefsScreen(onBack = { navController.popBackStack() })
         }
 
         composable(AppDestination.ABOUT_LICENSES) {

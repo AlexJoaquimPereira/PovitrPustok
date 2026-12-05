@@ -50,6 +50,7 @@ class AboutUiTest {
         composeRule.onNodeWithTag("about.version").assertIsDisplayed()
         composeRule.onNodeWithTag("about.source").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about.api").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("about.xrefs").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about.licenses").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about.credits").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("independent, unofficial publication", substring = true)
@@ -91,6 +92,28 @@ class AboutUiTest {
             .assertIsDisplayed()
 
         composeRule.onNodeWithTag("about.api.back").performClick()
+        waitForTag("about.screen")
+    }
+
+    @Test
+    fun xrefs_page_carries_licence_attribution_and_curated_note() {
+        openAboutFromSettings()
+        composeRule.onNodeWithTag("about.xrefs").performScrollTo().performClick()
+        waitForTag("about.xrefs.screen")
+
+        composeRule.onNodeWithTag("about.xrefs.licence")
+            .performScrollTo()
+            .assertTextContains("CC BY 4.0", substring = true)
+        composeRule.onNodeWithTag("about.xrefs.attribution")
+            .performScrollTo()
+            .assertTextContains("OpenBible.info", substring = true)
+        composeRule.onNodeWithTag("about.xrefs.curated_attribution")
+            .performScrollTo()
+            .assertTextContains("CC0 1.0", substring = true)
+        composeRule.onNodeWithTag("about.xrefs.source").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("about.xrefs.data").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithTag("about.xrefs.back").performClick()
         waitForTag("about.screen")
     }
 

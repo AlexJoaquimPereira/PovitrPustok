@@ -40,7 +40,7 @@ F-Droid, or CI-published APK.
 - [ ] `python3 tools/corpus/generate_manifest.py --check` (the JVM suite also
       fails on manifest drift, but check before packaging a new corpus).
 - [ ] `tools/release/package_release.sh` (add `--dry-run` for a rehearsal).
-      This builds the signed APK/AAB, checks 73 Konkani + 73 WEBC + 73 DRA edition assets, rejects debug schemas,
+      This builds the signed APK/AAB, checks 73 Konkani + 73 WEBC + 73 DRA edition assets plus the bundled cross-reference asset, rejects debug schemas,
       and writes `SHA256SUMS` plus `BUILD-INFO.txt` under `app/build/outputs/release/`.
 - [ ] `apksigner verify --print-certs` shows APK Signature Scheme v3 and the expected
       certificate.

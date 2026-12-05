@@ -5,6 +5,11 @@ strings). 187 rows: 128 `translate` cells, all filled; 59 `keep English`.
 The generated locale is 264 strings (128 translated) plus 2 plurals; the
 remaining 136 strings are explicit English fallbacks.
 
+Added 2026-12-05: the 14 `about_xrefs_*` disclosure strings (cross-references
+About page) are `keep English` pending the developer's manual Romi pass; the
+generated locale is 278 strings (128 translated) plus 2 plurals. Do not
+machine-translate them.
+
 ## Choosing the language in the app
 
 Settings > **APP LANGUAGE** offers English and Konkani (Romi) and applies the choice

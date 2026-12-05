@@ -190,6 +190,48 @@ DRA follows Vulgate numbering). Edition tests: `BibleEditionTest`,
 `AssetBibleDatabaseProviderEditionTest`, `BibleRepositoryEditionTest`,
 `EditionManifestTest`, `BibleSearchRepositoryTest`.
 
+## Cross-references (1.4)
+
+The bundled cross-reference feature (S1-07/S1-08) has two halves.
+
+**Data (S1-07).** `tools/xrefs/` imports the OpenBible.info dataset
+(https://a.openbible.info/data/cross-references.zip, CC BY 4.0; primarily the
+public-domain Treasury of Scripture Knowledge with community vote scores) into
+`assets/xrefs/xrefs.sqlite` — a gitignored, manifest-verified asset like the
+editions. The dataset covers the 66-book Protestant canon in KJV/Hebrew
+versification; negative-vote rows (readers voted the link down) are dropped and
+votes rank results. `tools/xrefs/osis_book_map.json` is the checked-in OSIS →
+`books.id` map with canonical ordinals copied from the corpus's own
+`books.position`; the seven deuterocanonical books are referenced only by
+`curated_deuterocanon.tsv` (32 project-authored CC0 links). Attribution travels
+with the asset (`xref_meta`), the committed manifest, `docs/rights.md` and
+Settings › About › Cross-references. The asset adds about 18 MiB to the APK.
+
+**Resolution (S1-08).** `CrossReferenceRepository.refsFrom(anchor, editionId)`
+returns `List<CrossReference>` — votes, source, the OSIS notation of the target
+and the resolved targets as stable `VerseAnchor`s. Rules: chapters resolve by
+`position`, and a verse-anchored chapter lookup is **coverage-aware among
+duplicates** — the corpus's Job splits chapters across duplicate-numbered
+records (number 24 at positions 24 and 29 holding verses 1-17+25 and 18-24;
+number 26 at positions 26 and 27 holding 5-14 and 1-4), so the resolver picks
+the record that actually covers the verse; verse-less lookups (range middles)
+take the first record carrying the number, and the 72 books where
+`number == position` are unaffected. Verse coverage is
+`verse_start <= v <= COALESCE(verse_end, verse_start)`; a range target's start
+verse must be covered, its end verse is clamped to the record's largest covered
+verse; ranges split into one segment per OSIS chapter (and fan out over the
+records covering a range inside one duplicated number), and the 18 cross-book
+ranges yield a tail segment plus a head segment. **Every reference resolves or
+is explicitly skipped**: an unknown book, a chapter number absent from the
+edition (the DRA Vulgate psalms, the WEBC Greek Esther/Daniel chapters), or an
+uncovered start verse drops the reference instead of resolving to a wrong
+address — the same best-effort policy as bookmarks across editions. The
+from-side index is the only one S1-08 needs; the S1-09 reverse lookup adds its
+own. Tests: `CrossReferenceResolverTest` (hand-built databases, no corpus),
+`XrefManifestTest`, `CrossReferenceInstrumentedTest` (real corpus: Job 24/26
+coverage-aware splits, the Genesis 1:1 hub, Eph.4.32–5.1, 2Chr.36.22–Ezra.1.3,
+curated Tobit rows).
+
 ## Content packs
 
 Packs are bundled data, never code. The directory layout is

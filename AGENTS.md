@@ -172,8 +172,8 @@ testing but **not** the FTS5 verification item.
 ## Disclosure pages
 
 - Settings > About is a **landing page**; every disclosure type has its own page under
-  `feature/about` (Source edition, World English Bible, Douay-Rheims, API & data, Software
-  licences, App licence, Typeface licence).
+  `feature/about` (Source edition, World English Bible, Douay-Rheims, API & data,
+  Cross-references, Software licences, App licence, Typeface licence).
   Credits is a project/maintainer page, not a disclosure index. It also carries the manual Romi UI
   translation attribution (the developer's own work); that is a project fact, not a disclosure page.
 - The two bundled English editions are separate disclosures, not variants of the Konkani Source
@@ -181,7 +181,9 @@ testing but **not** the FTS5 verification item.
   own source link, build source, public-domain licence and attribution. Settings names the editions
   and points to About; it never repeats licence text.
 - Every new API, data source, licence or acknowledgement gets its **own page** with a source link,
-  repository link and licence/attribution — do not append it to an existing page.
+  repository link and licence/attribution — do not append it to an existing page. The
+  Cross-references page (`about/xrefs`) follows this rule for the OpenBible.info dataset (CC BY 4.0)
+  and names the project-curated CC0 deuterocanon annotations separately.
 - The app's own licence page must show the **complete** licence text (Apache-2.0), not a link.
 - A bundled typeface is shipped content, not a runtime library: list it in the **TYPEFACES**
   section of Software licences and give it a page with the **complete** licence text

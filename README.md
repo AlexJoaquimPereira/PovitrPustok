@@ -15,7 +15,7 @@ the app never re-imports, rewrites or "fixes" it.
 | **Compile SDK / Target SDK** | 36 / 36 |
 | **Language / UI** | Kotlin 2.2.10 · Jetpack Compose · Material 3 |
 | **Architecture** | Layered: UI → ViewModel → Repository → datasource |
-| **Tests** | 680 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 109 instrumented tests (3 FTS5-only skips; the network-dependent Daily Reading test skips when offline) |
+| **Tests** | 697 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 116 instrumented tests (3 FTS5-only + 1 network-dependent skip when offline) |
 
 ---
 
@@ -210,6 +210,7 @@ the suite and keep their existing top bar and back handling.
 | `about/webc` | World English Bible (Catholic) disclosure | — |
 | `about/dra` | Douay-Rheims 1899 disclosure | — |
 | `about/api` | API and data disclosure | — |
+| `about/xrefs` | Cross-references disclosure (OpenBible.info dataset + curated CC0 deuterocanon) | — |
 | `about/licenses` | Software licences | — |
 | `about/licenses/app` | App licence (full Apache-2.0 text) | — |
 | `about/licenses/typeface` | Typeface licence (full SIL OFL 1.1 text) | — |
@@ -498,8 +499,8 @@ PovitrPustok/
 │       │   │   ├── feature/{about,bookmarks,books,common,dailyreading,more,reader,reference,search,settings}
 │       │   │   └── ui/{adaptive,theme,components, AppVersion, HomeScreen, HomeViewModel, PovitrPustokApp}
 │       │   └── res/                     # strings, themes, adaptive launcher icons
-│       ├── test/                        # 680 JVM unit tests + HTML fixtures
-│       └── androidTest/                 # 109 instrumented tests
+│       ├── test/                        # 697 JVM unit tests + HTML fixtures
+│       └── androidTest/                 # 116 instrumented tests
 ├── docs/                                 # architecture, rights, content-pack, performance and release documentation
 ├── tools/{corpus,release}/               # corpus importer/audit, release packaging
 ├── gradle/libs.versions.toml            # version catalog
@@ -641,8 +642,8 @@ made private again, Obtainium needs a GitHub token with read access.
 
 | Suite | Count | Runner | Notes |
 |---|---|---|---|
-| JVM unit tests | **680** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
-| Instrumented tests | **109** | AndroidJUnitRunner | Compile with `:app:assembleDebugAndroidTest`; require an API 30+ device. On the API 35 emulator: 106 executed / 0 failed / 3 FTS5-only skips; the network-dependent Daily Reading test also skips when the device is offline |
+| JVM unit tests | **697** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
+| Instrumented tests | **116** | AndroidJUnitRunner | Compile with `:app:assembleDebugAndroidTest`; require an API 30+ device. On the API 35 emulator: 112 executed / 0 failed / 4 skips (3 FTS5-only + the network-dependent Daily Reading test when the device is offline) |
 
 39 unit-test classes use `RobolectricTestRunner` because they exercise real Android resources,
 assets or Room. Room migrations are validated by `MigrationTestHelper` against the checked-in
@@ -831,6 +832,7 @@ Settings > About opens a landing page; every disclosure type has its own page un
 | World English Bible | The WEBC edition: source and build source, public-domain licence, the unmodified-redistribution and trademark statements, and the eBible.org non-affiliation note |
 | Douay-Rheims 1899 | The American Edition 1899: source and build source, public-domain licence, and the Vulgate-based numbering note (Vulgate Psalm 22 = Hebrew Psalm 23) |
 | API & data | Links to the source website, repository and licence for external data (Daily Reading) |
+| Cross-references | The bundled OpenBible.info dataset: source and data links, CC BY 4.0 licence and attribution, the KJV-versification caveat, and the project-curated CC0 deuterocanon annotation attribution |
 | Software licences | Third-party licence links, plus the entry to the App licence page with the complete Apache-2.0 text |
 | Typeface licence | The bundled Atkinson Hyperlegible face and the complete SIL OFL 1.1 text, reached from the TYPEFACES section of Software licences |
 | Credits | Project page: maintainer GitHub link, the manual Romi translation attribution, and the API non-affiliation note. Specific source/API/licence acknowledgements live on their own pages. |

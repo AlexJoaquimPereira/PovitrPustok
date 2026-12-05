@@ -69,6 +69,9 @@ object AppDestination {
     /** API & data: the Daily Reading source, privacy and reference. */
     const val ABOUT_API = "about/api"
 
+    /** Cross-references: the OpenBible.info dataset and curated deuterocanon. */
+    const val ABOUT_XREFS = "about/xrefs"
+
     /** Software licences: runtime, test and build-time components. */
     const val ABOUT_LICENSES = "about/licenses"
 

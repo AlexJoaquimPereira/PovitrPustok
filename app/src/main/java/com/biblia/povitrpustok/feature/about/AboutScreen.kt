@@ -26,7 +26,9 @@ import com.biblia.povitrpustok.ui.rememberAppVersionName
  *
  * A short privacy statement closes the page, because it is the question a
  * reader is most likely to have after learning the app talks to a readings
- * service.
+ * service. The landing also opens the Cross-references page: the bundled
+ * OpenBible.info dataset and the project-curated deuterocanon annotations,
+ * with their own licence and attribution.
  */
 @Composable
 fun AboutScreen(
@@ -35,6 +37,7 @@ fun AboutScreen(
     onOpenWebc: () -> Unit,
     onOpenDra: () -> Unit,
     onOpenApi: () -> Unit,
+    onOpenXrefs: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenCredits: () -> Unit,
     modifier: Modifier = Modifier
@@ -99,6 +102,13 @@ fun AboutScreen(
                 subtitle = stringResource(R.string.about_api_subtitle),
                 onClick = onOpenApi,
                 tag = "about.api"
+            )
+            AboutRowDivider()
+            AboutEntryRow(
+                title = stringResource(R.string.about_xrefs_title),
+                subtitle = stringResource(R.string.about_xrefs_subtitle),
+                onClick = onOpenXrefs,
+                tag = "about.xrefs"
             )
             AboutRowDivider()
             AboutEntryRow(
