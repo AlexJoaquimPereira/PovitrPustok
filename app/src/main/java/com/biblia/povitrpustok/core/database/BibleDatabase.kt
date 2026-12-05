@@ -182,6 +182,20 @@ class BibleDatabase internal constructor(
         }
 
     /**
+     * The smallest verse number covered by any source record of the chapter
+     * (REF-02): `MIN(verse_start)`. Null when the chapter has no verse
+     * records. Used by the cross-reference resolver to bound segments in
+     * split duplicate chapters honestly.
+     */
+    fun minCoveredVerse(chapterId: Long): Int? =
+        query(
+            "SELECT MIN(verse_start) FROM verses WHERE chapter_id = ?",
+            arrayOf(chapterId.toString())
+        ) { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getInt(0) else null
+        }
+
+    /**
      * Whether any source record of the chapter covers [verse] (REF-02) —
      * the cross-reference resolver's existence check for OSIS verse
      * addresses. Same coverage rule as [getVersesCovering].

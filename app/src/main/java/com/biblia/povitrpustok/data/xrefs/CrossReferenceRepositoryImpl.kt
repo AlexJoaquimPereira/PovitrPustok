@@ -24,21 +24,25 @@ import kotlinx.coroutines.sync.withLock
  * (each pinned by fixtures in CrossReferenceResolverTest and verified
  * against the real corpus on device):
  *
- *  - **Chapters by `position`, first match on `number`.** Source chapter
- *    numbers repeat only in Job (number 24 at positions 24 and 29, number
- *    26 at positions 26 and 27); OSIS chapter *N* maps to the first
- *    chapter record whose `number == N`, which is also correct for the
- *    72 books where `number == position` everywhere. The remaining
- *    duplicate records are never targeted by OSIS addresses.
+ *  - **Chapters by `position`, coverage-aware among duplicates.** The
+ *    corpus's Job splits chapters across duplicate-numbered records
+ *    (number 24 at positions 24 and 29 holding verses 1-17+25 and 18-24;
+ *    number 26 at positions 26 and 27 holding 5-14 and 1-4), so a
+ *    verse-anchored chapter lookup picks the record that actually covers
+ *    the verse; verse-less lookups (range middles) take the first record
+ *    carrying the number. The 72 books where `number == position` are
+ *    unaffected.
  *  - **Verses by coverage**: `verse_start <= v <= COALESCE(verse_end,
  *    verse_start)`. A range target's start verse must be covered or the
  *    whole reference is skipped; a range target's end verse is clamped to
  *    the chapter's largest covered verse.
- *  - **Ranges split at chapter boundaries.** Within one book, every OSIS
- *    chapter number from ch1..ch2 must resolve; the resulting segments are
- *    first chapter `v1..end`, middle chapters `1..end`, last chapter
- *    `1..v2`. Cross-book ranges (18 upstream rows) yield a tail segment in
- *    the start book and a head segment in the end book.
+ *  - **Ranges split at chapter (and split-record) boundaries.** Within one
+ *    book, every OSIS chapter number from ch1..ch2 must resolve; the
+ *    resulting segments are first chapter `v1..end`, middle chapters the
+ *    record's whole covered span, last chapter `min..v2`. A range inside
+ *    one duplicated number fans out over the records covering its start
+ *    and end verses. Cross-book ranges (18 upstream rows) yield a tail
+ *    segment in the start book and a head segment in the end book.
  *  - **Every reference resolves or is explicitly skipped**: an unknown
  *    OSIS book, a missing chapter number (versification differences such
  *    as the WEBC Greek Esther/Daniel chapters), or an uncovered start
@@ -63,7 +67,10 @@ class CrossReferenceRepositoryImpl @Inject constructor(
     private class ChapterIndex(
         val positionToNumber: Map<Int, Int>,
         val numberToPosition: Map<Int, Int>,
+        /** Every position carrying each chapter number, in source order. */
+        val positionsByNumber: Map<Int, List<Int>>,
         val chapterIds: Map<Int, Long>,
+        val minCoveredVerse: MutableMap<Int, Int> = ConcurrentHashMap(),
         val maxCoveredVerse: MutableMap<Int, Int> = ConcurrentHashMap()
     )
 
@@ -137,17 +144,22 @@ class CrossReferenceRepositoryImpl @Inject constructor(
         val crossBook = row.toOrdinal2 != row.toOrdinal
 
         val startIndex = chapterIndex(ix, startBook.bookId, editionId) ?: return null
-        val startPosition = startIndex.numberToPosition[row.toCh1] ?: return null
-        if (!verseCovered(ix, startBook.bookId, editionId, startIndex, startPosition, row.toV1)) {
-            return null
-        }
+        if (!crossBook && row.toCh2 < row.toCh1) return null
+        val singleVerseTarget = !crossBook &&
+            row.toCh1 == row.toCh2 && row.toV1 == row.toV2
 
         val segments = ArrayList<VerseAnchor>(2)
 
         if (crossBook) {
             // Tail of the start book, then head of the end book. The range
             // semantically spans both; intermediate books are not implied.
+            val startPosition = coveringPosition(ix, startBook.bookId, editionId, startIndex, row.toCh1, row.toV1)
+                ?: return null
             val startMax = maxCoveredVerse(ix, startBook.bookId, editionId, startIndex, startPosition)
+            // Unreachable while the corpus is consistent (coveringPosition
+            // implies coverage implies max >= verse), but a skip beats an
+            // invalid anchor if a future corpus breaks that assumption.
+            if (startMax < row.toV1) return null
             segments.add(
                 VerseAnchor(
                     bookId = startBook.bookId,
@@ -157,51 +169,141 @@ class CrossReferenceRepositoryImpl @Inject constructor(
                 )
             )
             val endIndex = chapterIndex(ix, endBook.bookId, editionId) ?: return null
-            val endPosition = endIndex.numberToPosition[row.toCh2] ?: return null
-            val endMax = maxCoveredVerse(ix, endBook.bookId, editionId, endIndex, endPosition)
-            val endVerse = row.toV2.coerceAtMost(endMax)
-            if (endVerse < 1) return null
+            val endPosition = coveringPosition(ix, endBook.bookId, editionId, endIndex, row.toCh2, row.toV2)
+                ?: return null
+            segments.add(headSegment(ix, endBook.bookId, editionId, endIndex, endPosition, row.toV2))
+            return segments
+        }
+
+        if (singleVerseTarget) {
+            val position = coveringPosition(ix, startBook.bookId, editionId, startIndex, row.toCh1, row.toV1)
+                ?: return null
             segments.add(
                 VerseAnchor(
-                    bookId = endBook.bookId,
-                    chapterPosition = endPosition,
-                    verseStart = 1,
-                    verseEnd = endVerse
+                    bookId = startBook.bookId,
+                    chapterPosition = position,
+                    verseStart = row.toV1,
+                    verseEnd = row.toV1
                 )
             )
             return segments
         }
 
-        // Within-book range: one segment per resolved OSIS chapter number.
-        if (row.toCh2 < row.toCh1) return null
-        val singleVerseTarget = row.toCh1 == row.toCh2 && row.toV1 == row.toV2
-        for (chapterNumber in row.toCh1..row.toCh2) {
-            val position = startIndex.numberToPosition[chapterNumber] ?: return null
-            val max = maxCoveredVerse(ix, startBook.bookId, editionId, startIndex, position)
-            val verseStart: Int
-            val verseEnd: Int
-            if (chapterNumber == row.toCh1) {
-                verseStart = row.toV1
-                verseEnd = if (singleVerseTarget) row.toV1 else max
-            } else if (chapterNumber == row.toCh2 && row.toCh2 != row.toCh1) {
-                verseStart = 1
-                verseEnd = row.toV2.coerceAtMost(max)
-            } else {
-                verseStart = 1
-                verseEnd = max
-            }
-            if (verseEnd < verseStart) return null
-            segments.add(
-                VerseAnchor(
-                    bookId = startBook.bookId,
-                    chapterPosition = position,
-                    verseStart = verseStart,
-                    verseEnd = verseEnd
+        if (row.toCh1 == row.toCh2) {
+            // A range within ONE chapter number. The corpus's Job splits a
+            // chapter across duplicate-numbered records, so the start and
+            // end verses may live in different records; fan the range out
+            // over both, bounded by the range's own verses.
+            val startPosition = coveringPosition(ix, startBook.bookId, editionId, startIndex, row.toCh1, row.toV1)
+                ?: return null
+            val endPosition = coveringPosition(ix, startBook.bookId, editionId, startIndex, row.toCh2, row.toV2)
+                ?: return null
+            if (startPosition == endPosition) {
+                segments.add(
+                    VerseAnchor(
+                        bookId = startBook.bookId,
+                        chapterPosition = startPosition,
+                        verseStart = row.toV1,
+                        verseEnd = row.toV2.coerceAtMost(
+                            maxCoveredVerse(ix, startBook.bookId, editionId, startIndex, startPosition)
+                        )
+                    )
                 )
-            )
+            } else {
+                segments.add(
+                    VerseAnchor(
+                        bookId = startBook.bookId,
+                        chapterPosition = startPosition,
+                        verseStart = row.toV1,
+                        verseEnd = row.toV2.coerceAtMost(
+                            maxCoveredVerse(ix, startBook.bookId, editionId, startIndex, startPosition)
+                        )
+                    )
+                )
+                segments.add(headSegment(ix, startBook.bookId, editionId, startIndex, endPosition, row.toV2))
+            }
+            return segments
         }
+
+        // Multi-chapter range within one book: one segment per OSIS chapter
+        // number. The start chapter is anchored by its verse; middle numbers
+        // (verse-less) resolve to the first record carrying the number; the
+        // end chapter is anchored by its end verse.
+        val startPosition = coveringPosition(ix, startBook.bookId, editionId, startIndex, row.toCh1, row.toV1)
+            ?: return null
+        segments.add(
+            VerseAnchor(
+                bookId = startBook.bookId,
+                chapterPosition = startPosition,
+                verseStart = row.toV1,
+                verseEnd = maxCoveredVerse(ix, startBook.bookId, editionId, startIndex, startPosition)
+            )
+        )
+        for (chapterNumber in (row.toCh1 + 1) until row.toCh2) {
+            val position = startIndex.numberToPosition[chapterNumber] ?: return null
+            segments.add(fullSegment(ix, startBook.bookId, editionId, startIndex, position))
+        }
+        val endPosition = coveringPosition(ix, startBook.bookId, editionId, startIndex, row.toCh2, row.toV2)
+            ?: return null
+        segments.add(headSegment(ix, startBook.bookId, editionId, startIndex, endPosition, row.toV2))
         return segments
     }
+
+    /**
+     * The chapter record covering [verse] among all records carrying
+     * [chapterNumber] — the first whose coverage includes it. Null when no
+     * record covers the verse (the reference is then explicitly skipped).
+     */
+    private suspend fun coveringPosition(
+        ix: XrefIndex,
+        bookId: String,
+        editionId: String,
+        chapterIndex: ChapterIndex,
+        chapterNumber: Int,
+        verse: Int
+    ): Int? {
+        val candidates = chapterIndex.positionsByNumber[chapterNumber] ?: return null
+        for (position in candidates) {
+            if (verseCovered(ix, bookId, editionId, chapterIndex, position, verse)) {
+                return position
+            }
+        }
+        return null
+    }
+
+    /** A range's head segment: from the record's lowest covered verse to [endVerse]. */
+    private suspend fun headSegment(
+        ix: XrefIndex,
+        bookId: String,
+        editionId: String,
+        chapterIndex: ChapterIndex,
+        position: Int,
+        endVerse: Int
+    ): VerseAnchor {
+        val min = minCoveredVerse(ix, bookId, editionId, chapterIndex, position)
+        val max = maxCoveredVerse(ix, bookId, editionId, chapterIndex, position)
+        return VerseAnchor(
+            bookId = bookId,
+            chapterPosition = position,
+            verseStart = min,
+            verseEnd = endVerse.coerceAtMost(max)
+        )
+    }
+
+    /** A range's full-chapter segment: the record's whole covered span. */
+    private suspend fun fullSegment(
+        ix: XrefIndex,
+        bookId: String,
+        editionId: String,
+        chapterIndex: ChapterIndex,
+        position: Int
+    ): VerseAnchor =
+        VerseAnchor(
+            bookId = bookId,
+            chapterPosition = position,
+            verseStart = minCoveredVerse(ix, bookId, editionId, chapterIndex, position),
+            verseEnd = maxCoveredVerse(ix, bookId, editionId, chapterIndex, position)
+        )
 
     /** Loads the xref asset once; a missing asset means the feature is absent. */
     private suspend fun index(): XrefIndex? {
@@ -239,11 +341,18 @@ class CrossReferenceRepositoryImpl @Inject constructor(
         if (chapters.isEmpty()) return null
         val built = ChapterIndex(
             positionToNumber = chapters.associate { it.position to it.number },
-            // FIRST position per chapter number: source numbers repeat only
-            // in Job, and OSIS chapter N targets the record carrying N first
-            // (Job 24 -> position 24, not the duplicate at 29).
+            // First position per chapter number: the default for verse-less
+            // chapter lookups (range middles). For verse-anchored lookups the
+            // resolver picks among ALL positions carrying the number by
+            // coverage instead, because the corpus's Job splits one chapter
+            // across duplicate-numbered records.
             numberToPosition = buildMap {
                 for (chapter in chapters) putIfAbsent(chapter.number, chapter.position)
+            },
+            positionsByNumber = buildMap {
+                for (chapter in chapters) {
+                    merge(chapter.number, listOf(chapter.position)) { acc, next -> acc + next }
+                }
             },
             chapterIds = chapters.associate { it.position to it.id }
         )
@@ -277,6 +386,21 @@ class CrossReferenceRepositoryImpl @Inject constructor(
         val max = database.maxCoveredVerse(chapterId) ?: return 0
         chapterIndex.maxCoveredVerse[position] = max
         return max
+    }
+
+    private suspend fun minCoveredVerse(
+        ix: XrefIndex,
+        bookId: String,
+        editionId: String,
+        chapterIndex: ChapterIndex,
+        position: Int
+    ): Int {
+        chapterIndex.minCoveredVerse[position]?.let { return it }
+        val database = bibleProvider.openBook(bookId, editionId)
+        val chapterId = chapterIndex.chapterIds.getValue(position)
+        val min = database.minCoveredVerse(chapterId) ?: 0
+        chapterIndex.minCoveredVerse[position] = min
+        return min
     }
 
     private companion object {

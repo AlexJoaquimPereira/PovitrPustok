@@ -21,8 +21,11 @@ import org.junit.runner.RunWith
  * generated asset (S1-08 acceptance fixtures).
  *
  * Reference facts were verified against the actual asset and corpus:
- *  - `John.1.5 -> Job.24.13` and `Gen.1.2 -> Job.26.7` pin the duplicate
- *    chapter numbers to their FIRST positions (24 and 26, never 29/27);
+ *  - `John.1.5 -> Job.24.13` and `Gen.1.2 -> Job.26.7` pin verse-anchored
+ *    resolution in the non-split part of the duplicate Job chapters;
+ *  - `Job.6.17 -> Job.24.19` (position 29) and `1Sam.28.20 -> Job.26.2`
+ *    (position 27) pin coverage-aware resolution across the corpus's
+ *    chapter splits (24:1-17+25 vs 24:18-24; 26:5-14 vs 26:1-4);
  *  - `Job.24.1 -> Acts.1.7` (votes 11) pins the from-side hub;
  *  - `Matt.5.7 -> Eph.4.32-Eph.5.1` pins a within-book cross-chapter range;
  *  - `Isa.44.28 -> 2Chr.36.22-Ezra.1.3` pins a cross-book range;
@@ -50,22 +53,36 @@ class CrossReferenceInstrumentedTest {
     }
 
     @Test
-    fun job_duplicate_chapters_resolve_to_the_first_position() = runBlocking {
-        // Target side: John 1:5 -> Job 24:13 must land on position 24, and
-        // Genesis 1:2 -> Job 26:7 on position 26 (never the duplicates at
-        // positions 29 and 27).
+    fun job_duplicate_chapters_resolve_by_coverage() = runBlocking {
+        // The corpus splits Job 24 across duplicate-numbered records
+        // (position 24 holds verses 1-17+25, position 29 holds 18-24) and
+        // Job 26 the same way (position 26 holds 5-14, position 27 holds
+        // 1-4). Verse-anchored targets pick the record that covers them.
         val fromJohn = repository.refsFrom(VerseAnchor("juanv", 1, 5))
-        val job24 = fromJohn.first { it.osisTarget == "Job.24.13" }
+        // John 1:5 -> Job 24:13-17 is a range inside the non-split part of
+        // number 24: both end verses are covered by position 24.
+        val job24 = requireRef(fromJohn, "Job.24.13-Job.24.17")
         val job24Segment = job24.segments.single()
         assertEquals("Jobachem_Pustok", job24Segment.bookId)
         assertEquals(24, job24Segment.chapterPosition)
         assertEquals(13, job24Segment.verseStart)
+        assertEquals(17, job24Segment.verseEnd)
+
+        // Job 24:19 lives in the split record at position 29.
+        val fromJob6 = repository.refsFrom(VerseAnchor("Jobachem_Pustok", 6, 17))
+        val job24b = requireRef(fromJob6, "Job.24.19")
+        assertEquals(29, job24b.segments.single().chapterPosition)
 
         val fromGenesis2 = repository.refsFrom(VerseAnchor("Utpoti", 1, 2))
-        val job26 = fromGenesis2.first { it.osisTarget == "Job.26.7" }
+        val job26 = requireRef(fromGenesis2, "Job.26.7")
         val job26Segment = job26.segments.single()
         assertEquals(26, job26Segment.chapterPosition)
         assertEquals(7, job26Segment.verseStart)
+
+        // Job 26:2 lives in the split record at position 27.
+        val from1Sam = repository.refsFrom(VerseAnchor("Samuelachem_Poilem_Pustok", 28, 20))
+        val job26b = requireRef(from1Sam, "Job.26.2")
+        assertEquals(27, job26b.segments.single().chapterPosition)
 
         // From side: Job 24:1 (position 24) carries refs and ranks by votes.
         val fromJob24 = repository.refsFrom(VerseAnchor("Jobachem_Pustok", 24, 1))
@@ -73,6 +90,14 @@ class CrossReferenceInstrumentedTest {
         assertEquals("Acts.1.7", fromJob24.first().osisTarget)
         assertTrue(fromJob24.zipWithNext { a, b -> a.votes >= b.votes }.all { it })
     }
+
+    /** Lookup with a diagnostic message: which OSIS target is missing and from how many refs. */
+    private fun requireRef(refs: List<com.biblia.povitrpustok.domain.model.CrossReference>, osis: String) =
+        refs.firstOrNull { it.osisTarget == osis }
+            ?: error(
+                "$osis missing among ${refs.size} refs " +
+                    "(first: ${refs.take(3).map { it.osisTarget }})"
+            )
 
     @Test
     fun genesis_1_1_hub_is_ranked_with_exact_range_targets() = runBlocking {

@@ -74,7 +74,7 @@ class XrefDatabase internal constructor(
             SELECT votes, to_ordinal, to_ch1, to_v1, to_ordinal2, to_ch2, to_v2, source
             FROM xref_refs
             WHERE from_ordinal = ? AND from_chapter = ? AND from_verse = ?
-            ORDER BY votes DESC, to_ordinal, to_ch1, to_v1
+            ORDER BY votes DESC, to_ordinal, to_ch1, to_v1, to_ordinal2, to_ch2, to_v2, source
             """.trimIndent(),
             arrayOf(fromOrdinal.toString(), fromChapter.toString(), fromVerse.toString())
         ) { cursor ->
@@ -109,6 +109,9 @@ class XrefDatabase internal constructor(
         try {
             sqliteDatabase.close()
         } catch (e: SQLiteException) {
+            throw BibleDatabaseAccessException("xrefs", e)
+        } catch (e: IllegalStateException) {
+            // Double-close and similar lifecycle edges, matching query().
             throw BibleDatabaseAccessException("xrefs", e)
         }
     }

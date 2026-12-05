@@ -74,15 +74,17 @@ class CrossReferenceResolverTest {
                 FixtureChapter(2, 2, (1..5).map { Triple(it, null, "v$it") })
             )
         )
-        // Mirrors the corpus's Job quirk: number 2 repeats at positions 2
-        // and 3, and later numbers shift (number = position - 1 from 4 on).
+        // Mirrors the corpus's Job quirk for real: number 2 repeats at
+        // positions 2 and 3 as a SPLIT (pos 2 covers verses 2-3, pos 3
+        // covers verse 1), like Job 24 (1-17+25 vs 18-24) and Job 26
+        // (5-14 vs 1-4) in the actual corpus.
         val joba = buildBook(
             File(root, "Joba.sqlite"),
             bookId = "Joba",
             chapters = listOf(
                 FixtureChapter(1, 1, (1..4).map { Triple(it, null, "v$it") }),
-                FixtureChapter(2, 2, (1..3).map { Triple(it, null, "v$it") }),
-                FixtureChapter(3, 2, (1..2).map { Triple(it, null, "v$it") }),
+                FixtureChapter(2, 2, listOf(Triple(2, null, "v2"), Triple(3, null, "v3"))),
+                FixtureChapter(3, 2, listOf(Triple(1, null, "v1"))),
                 FixtureChapter(4, 3, (1..6).map { Triple(it, null, "v$it") }),
                 FixtureChapter(5, 4, (1..4).map { Triple(it, null, "v$it") })
             )
@@ -173,25 +175,42 @@ class CrossReferenceResolverTest {
     }
 
     @Test
-    fun duplicate_chapter_numbers_resolve_to_the_first_record() = runBlocking {
-        // OSIS Jb.3 maps to the first chapter with number 3: position 4,
-        // never position 3 (which carries a duplicate number 2).
+    fun duplicate_chapter_numbers_resolve_by_coverage() = runBlocking {
+        // OSIS Jb.3 maps to the record with number 3 that covers verse 1:
+        // position 4, never position 3 (which carries a duplicate number 2).
         val refs = repository.refsFrom(VerseAnchor("Joba", 2, 1))
         val target = refs.single()
         assertEquals("Jb.3.1", target.osisTarget)
         assertEquals(listOf(VerseAnchor("Joba", 4, 1, 1)), target.segments)
 
-        // A range across the duplicates (Jb.1..Jb.2) resolves through
-        // positions 1 and 2 and never touches the duplicate at position 3.
+        // A range into the duplicated number resolves its END verse by
+        // coverage: Jb.2.2 lives at position 2, and the segment is bounded
+        // by the record's own covered span (2..2), not by verse 1.
         val fromCh3 = repository.refsFrom(VerseAnchor("Joba", 4, 1))
         val range = fromCh3.single()
         assertEquals("Jb.1.1-Jb.2.2", range.osisTarget)
         assertEquals(
             listOf(
                 VerseAnchor("Joba", 1, 1, 4),
-                VerseAnchor("Joba", 2, 1, 2)
+                VerseAnchor("Joba", 2, 2, 2)
             ),
             range.segments
+        )
+    }
+
+    @Test
+    fun a_range_inside_one_duplicated_number_fans_out_over_the_split() = runBlocking {
+        // Jb.2.1-Jb.2.3: verse 1 lives in the duplicate at position 3,
+        // verses 2-3 at position 2. Two segments, each bounded by the
+        // record's own covered span.
+        val refs = repository.refsFrom(VerseAnchor("Alpha", 2, 1))
+        val split = refs.first { it.osisTarget == "Jb.2.1-Jb.2.3" }
+        assertEquals(
+            listOf(
+                VerseAnchor("Joba", 3, 1, 1),
+                VerseAnchor("Joba", 2, 2, 3)
+            ),
+            split.segments
         )
     }
 
@@ -328,6 +347,7 @@ class CrossReferenceResolverTest {
                 arrayOf(1, 2, 8, 6, 1, 1, 11, 1, 1, 11, "openbible"),  // beyond max -> skip
                 arrayOf(3, 2, 1, 9, 3, 3, 1, 3, 3, 1, "openbible"),    // duplicate-number target
                 arrayOf(3, 3, 1, 8, 3, 1, 1, 3, 2, 2, "openbible"),    // range across duplicates
+                arrayOf(1, 2, 1, 12, 3, 2, 1, 3, 2, 3, "openbible"),   // range inside one duplicated number
                 arrayOf(3, 1, 1, 100, 2, 2, 1, 2, 2, 1, "curated")     // curated row
             )
             for (row in rows) {

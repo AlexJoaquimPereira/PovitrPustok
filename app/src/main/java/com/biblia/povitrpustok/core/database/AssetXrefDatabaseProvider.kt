@@ -163,6 +163,10 @@ class AssetXrefDatabaseProvider @Inject constructor(
             }
             found.containsAll(REQUIRED_TABLES)
         }
+    // Index presence is not checked here (unlike the bible provider's fuller
+    // schema check): the xref asset is a generated artifact whose indexes are
+    // asserted by tools/xrefs/validate_xrefs.py; a damaged index degrades to
+    // a table scan, not to wrong data.
 
     private fun openReadOnly(databaseFile: File): XrefDatabase? =
         try {
