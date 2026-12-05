@@ -110,3 +110,10 @@ test-output/
 
 # Python bytecode from the edition tooling
 /tools/editions/__pycache__/
+
+# Cross-reference pipeline sources (S1-07): the pinned OpenBible.info download
+# and the unzipped TSV are reproducible from tools/xrefs/fetch_sources.py and
+# never committed. The generated xrefs.sqlite asset is covered by the global
+# *.sqlite rule.
+/tools/xrefs/data/
+/tools/xrefs/__pycache__/

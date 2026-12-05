@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "asset": "xrefs.sqlite",
+  "source_url": "https://a.openbible.info/data/cross-references.zip",
+  "source_sha256": "bae14b4b409c00551173115e44c0376611739849a74f3837517a7792ec7141d9",
+  "source_date": "2026-11-30",
+  "licence": "CC-BY-4.0",
+  "attribution": "Cross-reference data from OpenBible.info (openbible.info/labs/cross-references), used under CC BY 4.0.",
+  "curated_licence": "CC0-1.0",
+  "curated_attribution": "Deuterocanon cross-reference annotations curated by the PovitrPustok project, released under CC0 1.0.",
+  "generator": "tools/xrefs/import_xrefs.py",
+  "book_count": 73,
+  "openbible_rows": 343607,
+  "curated_rows": 32,
+  "filtered_negative_rows": 1192,
+  "total_rows": 343639,
+  "cross_book_range_targets": 18,
+  "bytes": 18870272,
+  "sha256": "805ae742b430a2110aeb68a2e836e4caeeeebebbb3a456b3d7c648d5ea378333",
+  "aggregate_sha256": "a385211c80e7e0258ae2e15d12c7a713c3b3ab16cc89ff30d57985e55c358b4e",
+  "schema_fingerprint": "0ac42e4d3b7b5b47634acb668f0e9b0503790be5f04e6ba9b02d629fc26824d1",
+  "user_version": 0
+}

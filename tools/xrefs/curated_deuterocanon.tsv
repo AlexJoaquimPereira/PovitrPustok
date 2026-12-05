@@ -1,0 +1,41 @@
+from_ref	to_ref	votes
+# Curated deuterocanon cross-reference annotations (S1-07).
+# Project-authored "cf."-style parallels between the seven deuterocanonical
+# books and the canon; released CC0 1.0 with the asset. Every row must involve
+# a deuterocanonical book on at least one side (enforced by the importer).
+# Votes are a fixed relevance weight (100) ranking curated rows above the
+# OpenBible median (3). Extending this file: keep rows uncontroversial,
+# chapter/verse addresses in the corpus's own numbering for deuterocanonical
+# books, and rerun import + manifest + validate.
+Tob.4.3	Eph.6.2
+Tob.4.15	Matt.7.12
+Tob.13.2	Deut.32.39
+Tob.13.2	1Sam.2.6
+Tob.12.12	Rev.8.4
+Tob.12.15	Rev.8.3
+Tob.12.15	Luke.1.19
+Tob.12.15	Heb.1.14
+Jdt.9.11	1Sam.2.7
+Jdt.13.18	Luke.1.42
+Wis.2.24	Rom.5.12
+Wis.2.24	Matt.27.18
+Wis.3.6	1Cor.3.13
+Wis.7.26	Heb.1.3
+Wis.9.1	John.1.3
+Wis.9.17	1Cor.2.11
+Wis.13.5	Rom.1.20
+Wis.18.15	Heb.4.12
+Sir.2.1	Jas.1.2
+Sir.3.3	Eph.6.2
+Sir.24.8	Prov.8.22
+Sir.27.6	Matt.7.16
+Sir.28.2	Matt.6.14
+Sir.44.16	Heb.11.5
+Sir.51.26	Matt.11.29
+Bar.3.38	John.1.14
+1Macc.1.54	Matt.24.15
+1Macc.1.54	Dan.11.31
+1Macc.2.52	Heb.11.17
+1Macc.4.59	John.10.22
+2Macc.7.14	Heb.11.35
+2Macc.7.28	Heb.11.3
