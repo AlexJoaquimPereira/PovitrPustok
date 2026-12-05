@@ -31,5 +31,12 @@ data class CrossReference(
     val votes: Int,
     val source: CrossReferenceSource,
     val osisTarget: String,
-    val segments: List<VerseAnchor>
+    val segments: List<VerseAnchor>,
+    /**
+     * The edition's source chapter NUMBER for each [segments] entry, in the
+     * same order — position would be meaningless to a reader. Filled by the
+     * resolver from the chapter tables it already consulted; used for
+     * edition-aware display labels ("Isaiah 45:18").
+     */
+    val chapterNumbers: List<Int> = emptyList()
 )

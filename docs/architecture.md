@@ -232,6 +232,44 @@ own. Tests: `CrossReferenceResolverTest` (hand-built databases, no corpus),
 coverage-aware splits, the Genesis 1:1 hub, Eph.4.32–5.1, 2Chr.36.22–Ezra.1.3,
 curated Tobit rows).
 
+## Related verses (1.4)
+
+S1-09 attaches the cross-reference graph to the reader. `ReaderUiState` now
+carries the **loaded edition id** (`editionId`, the resolved edition — never the
+possibly-blank route argument), and `ReaderViewModel` takes
+`CrossReferenceRepository` with the domain `CrossReferenceRepository.NONE`
+default so the 47 ViewModel-test construction sites stay untouched; production
+binds the real implementation in `DataModule`.
+
+**Panel.** A `Related verses` action in the verse action sheet opens
+`RelatedVersesSheet` (`reader.related`): rows ranked by votes, each an
+edition-aware label built by the ViewModel from the resolver's
+`chapterNumbers` + `BookNameRepository` ("Isaiah 45:18-20"; the corpus's own
+book titles, so Job-duplicate targets display their source chapter number),
+with a cross-testament flag. Chips filter All vs **NT ↔ OT** (cross-testament
+only). `null` means loading; empty covers both "no references" and "no xref
+asset" — the empty state never implies an error.
+
+**Jump.** A row navigates via `ReaderScreen.onOpenReaderDestination` →
+`AppDestination.reader(...)`: a single-segment target opens the whole chapter
+and highlights its verse (`targetVerseNumber`, the bookmark precedent);
+a multi-segment target opens passage mode (`passages`, the Daily-Reading/
+reference precedent). The jump carries the edition the panel was opened from,
+so a WEBC panel jumps to a WEBC target.
+
+**Back.** Reader→reader entries already push (Navigation back stack) and the
+retained entry's `LazyListState` survives via `SaveableStateHolder`; what was
+lost was the reload flash — the `LaunchedEffect` re-ran `load()` on return.
+`load()` now has a **returning-entry guard**: when the retained ViewModel's
+`lastRequest` matches the incoming route arguments and the state is loaded,
+the reload is skipped and selection/highlight persist. A fresh entry (new
+back-stack entry, new ViewModel) always loads, and retry still forces a
+reload (the guard only skips on an error-free loaded state).
+
+Tests: `ReaderRelatedVersesTest` (JVM: labels, edition, empty, the guard, the
+reset), `ReaderRelatedVersesUiTest` (end-to-end on device: long-press → panel
+→ filter chips → jump to John 1 → back to a retained Genesis reader).
+
 ## Content packs
 
 Packs are bundled data, never code. The directory layout is

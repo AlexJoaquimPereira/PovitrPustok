@@ -9,12 +9,14 @@ import com.biblia.povitrpustok.domain.model.BibleCatalog
 import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.Bookmark
 import com.biblia.povitrpustok.domain.model.Chapter
+import com.biblia.povitrpustok.domain.model.CrossReference
 import com.biblia.povitrpustok.domain.model.ReaderPassageSpec
 import com.biblia.povitrpustok.domain.model.Verse
 import com.biblia.povitrpustok.domain.model.VerseAnchor
 import com.biblia.povitrpustok.domain.repository.BibleRepository
 import com.biblia.povitrpustok.domain.repository.BookNameRepository
 import com.biblia.povitrpustok.domain.repository.BookmarkRepository
+import com.biblia.povitrpustok.domain.repository.CrossReferenceRepository
 import com.biblia.povitrpustok.domain.repository.ReadingPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -58,6 +60,12 @@ class ReaderViewModel @Inject constructor(
     private val bookNames: BookNameRepository,
     /** Resolves the edition when the caller does not name one explicitly. */
     private val readingPreferences: ReadingPreferencesRepository,
+    /**
+     * Cross-references for the related-verses panel (S1-09). Tests that do
+     * not exercise the panel keep the default, which resolves to nothing;
+     * production binds the real implementation in the DI module.
+     */
+    private val crossReferences: CrossReferenceRepository = CrossReferenceRepository.NONE,
     /**
      * Playback is injected so the ViewModel owns its lifecycle. Tests that do
      * not exercise speech keep the default, which has no engine.
@@ -106,6 +114,7 @@ class ReaderViewModel @Inject constructor(
     private var bookId: String? = null
     private var loadJob: Job? = null
     private var bookmarkObservation: Job? = null
+    private var relatedJob: Job? = null
     private var lastRequest: LoadRequest? = null
 
     /** READER-01: retry must replay the exact target/passage request. */
@@ -145,7 +154,7 @@ class ReaderViewModel @Inject constructor(
     ) {
         this.bookId = bookId
         val resolvedEditionId = effectiveEdition(editionId)
-        lastRequest = LoadRequest(
+        val request = LoadRequest(
             bookId,
             chapterPosition,
             targetVerseId,
@@ -156,6 +165,21 @@ class ReaderViewModel @Inject constructor(
             requestedEditionId = editionId,
             editionId = resolvedEditionId
         )
+        // S1-09 returning-entry guard: when the reader pops back from a
+        // jumped cross-reference target, Navigation recreates the composable
+        // and re-runs the load effect with the entry's own route arguments.
+        // If this retained ViewModel already loaded exactly that request,
+        // keep the state — selection, highlight and scroll — instead of
+        // flashing a loading spinner and rebuilding (which would drop the
+        // selection). A new back-stack entry has a fresh ViewModel with no
+        // lastRequest and always loads.
+        if (lastRequest == request) {
+            val current = _uiState.value
+            if (!current.isLoading && current.loadError == null && current.book != null) {
+                return
+            }
+        }
+        lastRequest = request
         // A new chapter or edition ends playback: the verse being read is no
         // longer on screen, and a stale utterance must not outlive it (F2-11).
         speech.stop()
@@ -163,6 +187,9 @@ class ReaderViewModel @Inject constructor(
         // F-06/audit: the previous chapter's bookmark ids must not stay live
         // while the next chapter loads (row ids can collide).
         bookmarkObservation?.cancel()
+        // S1-09: an in-flight related-verses query belongs to the previous
+        // verse; cancel it so its result never lands on the new chapter.
+        relatedJob?.cancel()
         loadJob = viewModelScope.launch {
             // F-12: never a blank top-bar title, even when a first load
             // fails. Keep the resolved corpus name when the book is the
@@ -170,7 +197,7 @@ class ReaderViewModel @Inject constructor(
             val catalogName = BibleCatalog.displayNameFor(bookId, resolvedEditionId)
             _uiState.update { state ->
                 if (state.book?.id == bookId) {
-                    state.copy(isLoading = true, loadError = null)
+                    state.copy(isLoading = true, loadError = null, relatedVerses = null)
                 } else {
                     state.copy(
                         isLoading = true,
@@ -179,7 +206,8 @@ class ReaderViewModel @Inject constructor(
                         // Never show the previous book's English name (or its
                         // chapter list) next to the new local name.
                         book = null,
-                        chapters = emptyList()
+                        chapters = emptyList(),
+                        relatedVerses = null
                     )
                 }
             }
@@ -232,7 +260,8 @@ class ReaderViewModel @Inject constructor(
                         targetVerseId = target?.id,
                         targetMissing = (targetVerseId != null || targetVerseNumber != null) &&
                             target == null,
-                        passageChapters = passageChapters
+                        passageChapters = passageChapters,
+                        editionId = resolvedEditionId
                     )
                     observePassageBookmarks(
                         bookId = bookId,
@@ -262,7 +291,8 @@ class ReaderViewModel @Inject constructor(
                     targetVerseId = if (target != null) target.id else null,
                     targetMissing = (targetVerseId != null || targetVerseNumber != null) &&
                         target == null,
-                    passage = passage
+                    passage = passage,
+                    editionId = resolvedEditionId
                 )
                 observeChapterBookmarks(bookId, content.chapter.position)
                 bookmarkRepository.updateReadingState(bookId, chapterPosition)
@@ -511,6 +541,67 @@ class ReaderViewModel @Inject constructor(
         if (speechState.value.isActive) return
         _uiState.update { it.copy(highlightedVerseId = null) }
     }
+
+    /**
+     * Loads the cross-references outgoing from [verse] for the related-verses
+     * panel (S1-09), in the edition the reader actually loaded
+     * ([ReaderUiState.editionId]). Results carry edition-aware display
+     * labels and a cross-testament flag for the panel's emphasis filter.
+     *
+     * A missing or unreadable xref asset degrades to an empty panel — the
+     * reader must not fail because a study aid has no data. Null in the
+     * state means "loading or not loaded yet"; empty means no references.
+     */
+    fun loadRelated(verse: Verse) {
+        val state = _uiState.value
+        val book = state.book ?: return
+        val chapter = state.chapter ?: return
+        val editionId = state.editionId.ifBlank { effectiveEdition("") }
+        // Cancel first so an already-completed query cannot re-land after
+        // the reset (S1-09 review).
+        relatedJob?.cancel()
+        _uiState.update { it.copy(relatedVerses = null) }
+        relatedJob = viewModelScope.launch {
+            val anchor = VerseAnchor(
+                bookId = book.id,
+                chapterPosition = chapter.position,
+                verseStart = verse.verseStart,
+                verseEnd = verse.verseEnd
+            )
+            try {
+                val refs = crossReferences.refsFrom(anchor, editionId)
+                val targetBookIds = refs.flatMap { it.segments }.map { it.bookId }.toSet()
+                val names = bookNames.displayNames(targetBookIds, editionId)
+                val related = refs.map { ref ->
+                    RelatedVerseUi(
+                        display = relatedLabel(ref, names),
+                        crossTestament = ref.segments.firstOrNull()?.let { segment ->
+                            BibleCatalog.byId(segment.bookId, editionId)?.testament != book.testament
+                        } ?: false,
+                        reference = ref
+                    )
+                }
+                _uiState.update { it.copy(relatedVerses = related) }
+            } catch (e: BibleDataException) {
+                // The panel is a study aid: an unreadable xref asset degrades
+                // to an empty panel instead of failing the reader.
+                _uiState.update { it.copy(relatedVerses = emptyList()) }
+            }
+        }
+    }
+
+    /** "Isaiah 45:18-20", "Ephesians 4:32; 5:1" — segments joined in order. */
+    private fun relatedLabel(ref: CrossReference, names: Map<String, String>): String =
+        ref.segments.mapIndexed { index, segment ->
+            val chapterNumber = ref.chapterNumbers.getOrNull(index) ?: segment.chapterPosition
+            buildString {
+                val name = names[segment.bookId] ?: segment.bookId
+                append(name).append(' ').append(chapterNumber).append(':').append(segment.verseStart)
+                if (segment.verseEnd > segment.verseStart) {
+                    append('-').append(segment.verseEnd)
+                }
+            }
+        }.joinToString("; ")
 
     /**
      * F-05: leave passage mode and show the whole chapter at the same

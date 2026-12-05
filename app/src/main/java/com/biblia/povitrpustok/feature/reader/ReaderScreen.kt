@@ -85,6 +85,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import com.biblia.povitrpustok.R
 import com.biblia.povitrpustok.domain.model.Chapter
+import com.biblia.povitrpustok.domain.model.ReaderDestination
 import com.biblia.povitrpustok.domain.model.ReaderPassageCodec
 import com.biblia.povitrpustok.feature.common.chapterDisplayLabel
 import com.biblia.povitrpustok.ui.adaptive.AppBreakpoints
@@ -117,6 +118,9 @@ fun ReaderScreen(
     targetVerseNumber: Int? = null,
     editionId: String = "",
     onOpenAbout: () -> Unit = {},
+    /** Related-verses jump (S1-09): opens the target in the reader; the second
+     * parameter is the edition the jump originates from (already loaded). */
+    onOpenReaderDestination: (ReaderDestination, String) -> Unit = { _, _ -> },
     viewModel: ReaderViewModel = hiltViewModel()
 ) {
     val passages = remember(passagesSpec) { ReaderPassageCodec.decode(passagesSpec) }
@@ -149,6 +153,11 @@ fun ReaderScreen(
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     // F-23: long-press opens the verse actions instead of bookmarking blindly.
     var actionVerseId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // S1-09: the related-verses panel opens from the verse action sheet.
+    // Plain remember, not rememberSaveable: after process death the panel
+    // data is gone from the ViewModel too, so a restored sheet would sit on
+    // its loading row forever.
+    var relatedOpen by remember { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
@@ -352,6 +361,21 @@ fun ReaderScreen(
             onToggleBookmark = {
                 actionVerseId = null
                 viewModel.toggleBookmarkFor(actionVerse.id)
+            },
+            onRelated = {
+                actionVerseId = null
+                viewModel.loadRelated(actionVerse)
+                relatedOpen = true
+            }
+        )
+    }
+    if (relatedOpen) {
+        RelatedVersesSheet(
+            related = state.relatedVerses,
+            onDismiss = { relatedOpen = false },
+            onJump = { item ->
+                relatedOpen = false
+                onOpenReaderDestination(item.toReaderDestination(), state.editionId)
             }
         )
     }
@@ -372,7 +396,8 @@ private fun VerseActionSheet(
     onRead: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
-    onToggleBookmark: () -> Unit
+    onToggleBookmark: () -> Unit,
+    onRelated: () -> Unit = {}
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -407,6 +432,12 @@ private fun VerseActionSheet(
                 ),
                 tag = "reader.action_bookmark",
                 onClick = onToggleBookmark
+            )
+            // S1-09: cross-references for this verse open the related panel.
+            SheetAction(
+                label = stringResource(R.string.reader_related_verses),
+                tag = "reader.action_related",
+                onClick = onRelated
             )
         }
     }

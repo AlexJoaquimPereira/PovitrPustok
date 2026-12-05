@@ -63,7 +63,20 @@ data class ReaderUiState(
      */
     val passage: ReaderPassage? = null,
     /** Non-empty only for non-continuous/cross-chapter references. */
-    val passageChapters: List<ReaderChapterPassage> = emptyList()
+    val passageChapters: List<ReaderChapterPassage> = emptyList(),
+    /**
+     * The edition whose text was actually loaded (S1-09): the resolved
+     * edition id, not the possibly-blank route argument. The related-verses
+     * panel queries references in this edition.
+     */
+    val editionId: String = "",
+    /**
+     * Cross-references outgoing from the selected verse (S1-09), ranked by
+     * votes. Null while nothing was loaded yet (or a new load started);
+     * empty means the verse has no references — or the build carries no
+     * xref asset, which reads the same to the reader.
+     */
+    val relatedVerses: List<RelatedVerseUi>? = null
 ) {
 
     /** Previous is available only inside the book (position-based). */

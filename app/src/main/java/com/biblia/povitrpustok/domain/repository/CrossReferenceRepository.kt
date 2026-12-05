@@ -39,4 +39,19 @@ interface CrossReferenceRepository {
         anchor: VerseAnchor,
         editionId: String = BibleEditions.KONKANI_ID
     ): List<CrossReference>
+
+    companion object {
+        /**
+         * A repository that always resolves to no references. ViewModels
+         * take it as a constructor default so callers without the feature
+         * (or test fakes) need no extra wiring; production binds the real
+         * implementation in the DI module.
+         */
+        val NONE: CrossReferenceRepository = object : CrossReferenceRepository {
+            override suspend fun refsFrom(
+                anchor: VerseAnchor,
+                editionId: String
+            ): List<CrossReference> = emptyList()
+        }
+    }
 }

@@ -123,7 +123,12 @@ class CrossReferenceRepositoryImpl @Inject constructor(
                         CrossReferenceSource.OPENBIBLE
                     },
                     osisTarget = osisTarget,
-                    segments = segments
+                    segments = segments,
+                    chapterNumbers = segments.map { segment ->
+                        chapterIndex(ix, segment.bookId, edition.id)
+                            ?.positionToNumber?.get(segment.chapterPosition)
+                            ?: segment.chapterPosition
+                    }
                 )
             )
         }

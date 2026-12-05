@@ -220,7 +220,20 @@ fun PovitrPustokNavHost(
                 passagesSpec = arguments?.getString("passages").orEmpty(),
                 targetVerseNumber = targetVerse,
                 editionId = arguments?.getString("editionId").orEmpty(),
-                onOpenAbout = { navController.navigate(AppDestination.ABOUT) }
+                onOpenAbout = { navController.navigate(AppDestination.ABOUT) },
+                onOpenReaderDestination = { destination, editionId ->
+                    navController.navigate(
+                        AppDestination.reader(
+                            bookId = destination.bookId,
+                            chapterPosition = destination.chapterPosition,
+                            verseStart = destination.verseStart,
+                            verseEnd = destination.verseEnd,
+                            passages = destination.passages,
+                            targetVerseNumber = destination.targetVerseNumber,
+                            editionId = editionId
+                        )
+                    )
+                }
             )
         }
 

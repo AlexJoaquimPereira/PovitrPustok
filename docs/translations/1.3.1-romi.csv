@@ -200,3 +200,11 @@ about_xrefs_source_label,keep English,Project page,,1.4 xrefs disclosure; keep E
 about_xrefs_data_label,keep English,Data download,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
 about_xrefs_data_meta,keep English,CC BY 4.0 · source date 2026-11-30,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
 about_xrefs_note,keep English,"Votes rank the links, they do not prove them: a reference with few votes may still be loose. Treat the list as a study aid, not a commentary.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_verses,keep English,"Related verses",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_title,keep English,"Related verses",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_loading,keep English,"Loading cross-references…",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_empty,keep English,"No cross-references for this verse.",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_filter_all,keep English,"All",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_filter_cross,keep English,"NT ↔ OT",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_filter_empty,keep English,"No cross-testament references for this verse.",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_votes,keep English,"%1$d votes",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
