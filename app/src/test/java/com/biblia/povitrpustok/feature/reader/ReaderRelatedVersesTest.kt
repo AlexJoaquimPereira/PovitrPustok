@@ -298,6 +298,94 @@ class ReaderRelatedVersesTest {
     }
 
     @Test
+    fun parallel_passages_query_the_section_span() = runTest(dispatcher.scheduler) {
+        // Two headings (beforeVerse 0 and 3) over verses 1-3: the first
+        // section spans 1..2. The parallel query goes out for that span in
+        // the loaded edition, and the rows carry the same label mapping.
+        val bookId = "jakob"
+        val ch1 = chapter(bookId, 1, 1)
+        val headings = listOf(
+            Heading(id = 11, chapterId = ch1.id, position = 1, beforeVerse = 0, html = "<h3>One</h3>"),
+            Heading(id = 12, chapterId = ch1.id, position = 2, beforeVerse = 3, html = "<h3>Two</h3>")
+        )
+        val withHeadings = ChapterContent(
+            chapter = ch1,
+            headings = headings,
+            verses = (1..3).map { verse ->
+                Verse(
+                    id = 100L + verse, chapterId = ch1.id, chapterNumber = 1,
+                    verseStart = verse, verseEnd = verse,
+                    html = "Verse $verse.", plainText = "Verse $verse."
+                )
+            }
+        )
+        val repository = FakeRepository(
+            chapterLists = mapOf(bookId to listOf(ch1)),
+            contents = mapOf(bookId to mapOf(1 to withHeadings))
+        )
+        val crossReferences = FakeCrossReferenceRepository(
+            rangeRefs = listOf(ref(30, "Izaias", 29, 45, 18, 20))
+        )
+        val viewModel = viewModel(repository, crossReferences)
+        viewModel.load(bookId, 1)
+        advanceUntilIdle()
+
+        viewModel.loadParallel(headings[0])
+        advanceUntilIdle()
+
+        assertEquals("jakob", crossReferences.lastRangeBookId)
+        assertEquals(1, crossReferences.lastRangeChapterPosition)
+        assertEquals(1..2, crossReferences.lastRangeSpan)
+        assertEquals(BibleEditions.KONKANI_ID, crossReferences.lastRangeEditionId)
+        val rows = viewModel.uiState.value.parallelVerses
+        assertEquals(1, rows?.size)
+        assertEquals("Isaiah 45:18-20", rows!![0].display)
+        assertEquals(11L, viewModel.uiState.value.parallelHeadingId)
+    }
+
+    @Test
+    fun section_span_shapes_are_pinned() = runTest(dispatcher.scheduler) {
+        val bookId = "jakob"
+        val ch1 = chapter(bookId, 1, 1)
+        val verses = (1..3).map { verse ->
+            Verse(
+                id = 100L + verse, chapterId = ch1.id, chapterNumber = 1,
+                verseStart = verse, verseEnd = verse,
+                html = "Verse $verse.", plainText = "Verse $verse."
+            )
+        }
+        fun headingsOf(vararg before: Int) = before.mapIndexed { index, beforeVerse ->
+            Heading(id = 30L + index, chapterId = ch1.id, position = index + 1, beforeVerse = beforeVerse, html = "<h3>H$index</h3>")
+        }
+        fun spanOf(before: IntArray, headingIndex: Int = 0): IntRange? {
+            val repository = FakeRepository(
+                chapterLists = mapOf(bookId to listOf(ch1)),
+                contents = mapOf(
+                    bookId to mapOf(
+                        1 to ChapterContent(chapter = ch1, headings = headingsOf(*before), verses = verses)
+                    )
+                )
+            )
+            val crossReferences = FakeCrossReferenceRepository()
+            val viewModel = viewModel(repository, crossReferences)
+            viewModel.load(bookId, 1)
+            advanceUntilIdle()
+            viewModel.loadParallel(viewModel.uiState.value.headings[headingIndex])
+            advanceUntilIdle()
+            return crossReferences.lastRangeSpan
+        }
+
+        // (a) The LAST heading runs to the chapter end.
+        assertEquals(3..3, spanOf(intArrayOf(0, 3), headingIndex = 1))
+        // (b) Duplicate beforeVerse values produce the same overlapping span
+        // (both heads render before verse 2, like ReaderContentBuilder does).
+        assertEquals(2..3, spanOf(intArrayOf(2, 2)))
+        // (c) A trailing heading beyond the last verse clamps to the final
+        // verse instead of spanning past the chapter.
+        assertEquals(1..3, spanOf(intArrayOf(0, 99)))
+    }
+
+    @Test
     fun a_new_load_resets_related_verses() = runTest(dispatcher.scheduler) {
         val bookId = "jakob"
         val ch1 = chapter(bookId, 1, 1)
@@ -325,5 +413,55 @@ class ReaderRelatedVersesTest {
         advanceUntilIdle()
 
         assertNull("stale panel rows must not survive a chapter change", viewModel.uiState.value.relatedVerses)
+    }
+
+    @Test
+    fun a_new_load_resets_parallel_passages() = runTest(dispatcher.scheduler) {
+        val bookId = "jakob"
+        val ch1 = chapter(bookId, 1, 1)
+        val ch2 = chapter(bookId, 2, 2)
+        val repository = FakeRepository(
+            chapterLists = mapOf(bookId to listOf(ch1, ch2)),
+            contents = mapOf(
+                bookId to mapOf(
+                    1 to ChapterContent(
+                        chapter = ch1,
+                        headings = listOf(
+                            Heading(id = 21, chapterId = ch1.id, position = 1, beforeVerse = 0, html = "<h3>One</h3>")
+                        ),
+                        verses = (1..3).map { verse ->
+                            Verse(
+                                id = 100L + verse, chapterId = ch1.id, chapterNumber = 1,
+                                verseStart = verse, verseEnd = verse,
+                                html = "Verse $verse.", plainText = "Verse $verse."
+                            )
+                        }
+                    ),
+                    2 to content(bookId, ch2)
+                )
+            )
+        )
+        val crossReferences = FakeCrossReferenceRepository(
+            rangeRefs = listOf(ref(30, "Izaias", 29, 45, 18, 20))
+        )
+        val viewModel = viewModel(repository, crossReferences)
+        viewModel.load(bookId, 1)
+        advanceUntilIdle()
+        val loaded = viewModel.uiState.value
+        assertTrue(
+            "expected a loaded chapter, got error=${loaded.loadError} " +
+                "headings=${loaded.headings.size} verses=${loaded.verses.size}",
+            loaded.headings.isNotEmpty()
+        )
+        val heading = loaded.headings.first()
+        viewModel.loadParallel(heading)
+        advanceUntilIdle()
+        assertEquals(1, viewModel.uiState.value.parallelVerses?.size)
+
+        viewModel.load(bookId, 2)
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.parallelVerses)
+        assertNull(viewModel.uiState.value.parallelHeadingId)
     }
 }

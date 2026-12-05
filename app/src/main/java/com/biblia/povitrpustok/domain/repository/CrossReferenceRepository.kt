@@ -40,6 +40,22 @@ interface CrossReferenceRepository {
         editionId: String = BibleEditions.KONKANI_ID
     ): List<CrossReference>
 
+    /**
+     * Cross-references outgoing from the verse range
+     * [verseStart]..[verseEnd] of one chapter (S1-10): the section-level
+     * query behind parallel passages. Targets are deduplicated by address
+     * keeping the highest votes, ranked votes-descending, capped at
+     * [limit]. Same resolution and skip rules as [refsFrom].
+     */
+    suspend fun refsFromRange(
+        bookId: String,
+        chapterPosition: Int,
+        verseStart: Int,
+        verseEnd: Int,
+        editionId: String = BibleEditions.KONKANI_ID,
+        limit: Int = 50
+    ): List<CrossReference>
+
     companion object {
         /**
          * A repository that always resolves to no references. ViewModels
@@ -51,6 +67,15 @@ interface CrossReferenceRepository {
             override suspend fun refsFrom(
                 anchor: VerseAnchor,
                 editionId: String
+            ): List<CrossReference> = emptyList()
+
+            override suspend fun refsFromRange(
+                bookId: String,
+                chapterPosition: Int,
+                verseStart: Int,
+                verseEnd: Int,
+                editionId: String,
+                limit: Int
             ): List<CrossReference> = emptyList()
         }
     }

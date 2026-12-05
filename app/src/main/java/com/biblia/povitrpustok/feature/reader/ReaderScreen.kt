@@ -158,6 +158,9 @@ fun ReaderScreen(
     // data is gone from the ViewModel too, so a restored sheet would sit on
     // its loading row forever.
     var relatedOpen by remember { mutableStateOf(false) }
+    // S1-10: the parallel-passages panel opens from a section head; the
+    // heading is transient and its data is ViewModel-side, so same rule.
+    var parallelOpen by remember { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
@@ -273,7 +276,11 @@ fun ReaderScreen(
                         },
                         onVerseBookmarkAction = viewModel::toggleBookmarkFor,
                         onNext = viewModel::next,
-                        onPrevious = viewModel::previous
+                        onPrevious = viewModel::previous,
+                        onParallelForHeading = { heading ->
+                            viewModel.loadParallel(heading)
+                            parallelOpen = true
+                        }
                     )
                 }
                 else -> ReaderLoadingState()
@@ -371,10 +378,26 @@ fun ReaderScreen(
     }
     if (relatedOpen) {
         RelatedVersesSheet(
+            title = stringResource(R.string.reader_related_title),
+            loadingText = stringResource(R.string.reader_related_loading),
+            emptyText = stringResource(R.string.reader_related_empty),
             related = state.relatedVerses,
             onDismiss = { relatedOpen = false },
             onJump = { item ->
                 relatedOpen = false
+                onOpenReaderDestination(item.toReaderDestination(), state.editionId)
+            }
+        )
+    }
+    if (parallelOpen) {
+        RelatedVersesSheet(
+            title = stringResource(R.string.reader_parallel_title),
+            loadingText = stringResource(R.string.reader_related_loading),
+            emptyText = stringResource(R.string.reader_parallel_empty),
+            related = state.parallelVerses,
+            onDismiss = { parallelOpen = false },
+            onJump = { item ->
+                parallelOpen = false
                 onOpenReaderDestination(item.toReaderDestination(), state.editionId)
             }
         )

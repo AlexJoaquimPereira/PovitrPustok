@@ -87,4 +87,49 @@ class ReaderRelatedVersesUiTest {
         }
         composeRule.onNodeWithTag("reader.verse.1").assertIsDisplayed()
     }
+
+    @Test
+    fun section_head_opens_parallel_passages_and_back_retains_the_reader() {
+        // Genesis 1 has exactly one section head (beforeVerse 1), so the
+        // whole chapter is one section: its parallel passages are dense.
+        composeRule.onNodeWithTag("home.bible").performClick()
+        composeRule.onNodeWithText("Utpoti").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("chapters.cell.1").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("chapters.cell.1").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("reader.verse.1").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("reader.section.parallel").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("reader.related").fetchSemanticsNodes().isNotEmpty()
+        }
+        // The shared sheet component must have opened in its PARALLEL role
+        // (title differs from the verse panel's). Both the chip behind the
+        // scrim and the sheet title carry the text, so assert existence.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Parallel passages").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag("reader.related.row").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithText("1:1-3", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Jump through the same route as the verse panel; back returns to the
+        // retained reader with the section head still in place.
+        composeRule.onNodeWithText("1:1-3", substring = true).performClick()
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithText("Juanv", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("reader.back").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Utpoti").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("reader.section.parallel").performScrollTo()
+        composeRule.onNodeWithTag("reader.section.parallel").assertIsDisplayed()
+    }
 }

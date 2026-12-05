@@ -10,6 +10,10 @@ About page) are `keep English` pending the developer's manual Romi pass; the
 generated locale is 278 strings (128 translated) plus 2 plurals. Do not
 machine-translate them.
 
+Also added 2026-12-05: 10 `reader_related_*`/`reader_parallel_*` strings for
+the related-verses and parallel-passages panels (same keep-English rule);
+the generated locale is 288 strings (128 translated) plus 2 plurals.
+
 ## Choosing the language in the app
 
 Settings > **APP LANGUAGE** offers English and Konkani (Romi) and applies the choice

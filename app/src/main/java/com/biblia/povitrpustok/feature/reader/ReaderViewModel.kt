@@ -7,9 +7,11 @@ import com.biblia.povitrpustok.core.result.BibleChapterNotFoundException
 import com.biblia.povitrpustok.core.result.BibleDataException
 import com.biblia.povitrpustok.domain.model.BibleCatalog
 import com.biblia.povitrpustok.domain.model.BibleEditions
+import com.biblia.povitrpustok.domain.model.BibleBook
 import com.biblia.povitrpustok.domain.model.Bookmark
 import com.biblia.povitrpustok.domain.model.Chapter
 import com.biblia.povitrpustok.domain.model.CrossReference
+import com.biblia.povitrpustok.domain.model.Heading
 import com.biblia.povitrpustok.domain.model.ReaderPassageSpec
 import com.biblia.povitrpustok.domain.model.Verse
 import com.biblia.povitrpustok.domain.model.VerseAnchor
@@ -115,6 +117,7 @@ class ReaderViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var bookmarkObservation: Job? = null
     private var relatedJob: Job? = null
+    private var parallelJob: Job? = null
     private var lastRequest: LoadRequest? = null
 
     /** READER-01: retry must replay the exact target/passage request. */
@@ -190,6 +193,8 @@ class ReaderViewModel @Inject constructor(
         // S1-09: an in-flight related-verses query belongs to the previous
         // verse; cancel it so its result never lands on the new chapter.
         relatedJob?.cancel()
+        // S1-10: same for an in-flight parallel-passages query.
+        parallelJob?.cancel()
         loadJob = viewModelScope.launch {
             // F-12: never a blank top-bar title, even when a first load
             // fails. Keep the resolved corpus name when the book is the
@@ -197,7 +202,13 @@ class ReaderViewModel @Inject constructor(
             val catalogName = BibleCatalog.displayNameFor(bookId, resolvedEditionId)
             _uiState.update { state ->
                 if (state.book?.id == bookId) {
-                    state.copy(isLoading = true, loadError = null, relatedVerses = null)
+                    state.copy(
+                        isLoading = true,
+                        loadError = null,
+                        relatedVerses = null,
+                        parallelVerses = null,
+                        parallelHeadingId = null
+                    )
                 } else {
                     state.copy(
                         isLoading = true,
@@ -207,7 +218,9 @@ class ReaderViewModel @Inject constructor(
                         // chapter list) next to the new local name.
                         book = null,
                         chapters = emptyList(),
-                        relatedVerses = null
+                        relatedVerses = null,
+                        parallelVerses = null,
+                        parallelHeadingId = null
                     )
                 }
             }
@@ -325,6 +338,9 @@ class ReaderViewModel @Inject constructor(
                 highlightedVerseId = null,
                 passage = null,
                 passageChapters = emptyList(),
+                relatedVerses = null,
+                parallelVerses = null,
+                parallelHeadingId = null,
                 // A failed load of a different book must not keep the old
                 // book's English secondary name next to the new title (F-12).
                 book = it.book?.takeIf { book -> book.id == bookId }
@@ -570,23 +586,90 @@ class ReaderViewModel @Inject constructor(
             )
             try {
                 val refs = crossReferences.refsFrom(anchor, editionId)
-                val targetBookIds = refs.flatMap { it.segments }.map { it.bookId }.toSet()
-                val names = bookNames.displayNames(targetBookIds, editionId)
-                val related = refs.map { ref ->
-                    RelatedVerseUi(
-                        display = relatedLabel(ref, names),
-                        crossTestament = ref.segments.firstOrNull()?.let { segment ->
-                            BibleCatalog.byId(segment.bookId, editionId)?.testament != book.testament
-                        } ?: false,
-                        reference = ref
-                    )
-                }
-                _uiState.update { it.copy(relatedVerses = related) }
+                _uiState.update { it.copy(relatedVerses = toRelatedUi(refs, editionId, book)) }
             } catch (e: BibleDataException) {
                 // The panel is a study aid: an unreadable xref asset degrades
                 // to an empty panel instead of failing the reader.
                 _uiState.update { it.copy(relatedVerses = emptyList()) }
             }
+        }
+    }
+
+    /**
+     * Loads parallel passages for a SECTION (S1-10): the cross-references
+     * outgoing from the heading's verse span, deduplicated by target and
+     * ranked by votes. The span is the heading's verse through the next
+     * heading's verse minus one (chapter end for the last heading); a
+     * heading mark of 0 clamps to the first verse. Same empty/loading
+     * semantics as [loadRelated].
+     */
+    fun loadParallel(heading: Heading) {
+        val state = _uiState.value
+        val book = state.book ?: return
+        val chapter = state.chapter ?: return
+        val editionId = state.editionId.ifBlank { effectiveEdition("") }
+        val span = sectionVerseSpan(state, heading)
+        if (span == null) {
+            // A section without verses shows the empty panel rather than
+            // spinning forever (the screen opens the sheet unconditionally).
+            _uiState.update {
+                it.copy(parallelHeadingId = heading.id, parallelVerses = emptyList())
+            }
+            return
+        }
+        // Cancel first so an already-completed query cannot re-land after
+        // the reset.
+        parallelJob?.cancel()
+        _uiState.update {
+            it.copy(parallelHeadingId = heading.id, parallelVerses = null)
+        }
+        parallelJob = viewModelScope.launch {
+            try {
+                val refs = crossReferences.refsFromRange(
+                    bookId = book.id,
+                    chapterPosition = chapter.position,
+                    verseStart = span.first,
+                    verseEnd = span.last,
+                    editionId = editionId
+                )
+                _uiState.update { it.copy(parallelVerses = toRelatedUi(refs, editionId, book)) }
+            } catch (e: BibleDataException) {
+                _uiState.update { it.copy(parallelVerses = emptyList()) }
+            }
+        }
+    }
+
+    /** The verse span of [heading]'s section within the loaded chapter. */
+    private fun sectionVerseSpan(state: ReaderUiState, heading: Heading): IntRange? {
+        val verses = state.verses
+        if (verses.isEmpty()) return null
+        val start = heading.beforeVerse.coerceIn(1, verses.last().verseEnd)
+        val next = state.headings
+            .filter { it.beforeVerse > heading.beforeVerse }
+            .minByOrNull { it.beforeVerse }
+        val end = next?.beforeVerse?.minus(1)
+            ?.coerceAtMost(verses.last().verseEnd)
+            ?.coerceAtLeast(start)
+            ?: verses.last().verseEnd
+        return start..end
+    }
+
+    /** Shared related/parallel row mapping: labels + testament flags. */
+    private suspend fun toRelatedUi(
+        refs: List<CrossReference>,
+        editionId: String,
+        book: BibleBook
+    ): List<RelatedVerseUi> {
+        val targetBookIds = refs.flatMap { it.segments }.map { it.bookId }.toSet()
+        val names = bookNames.displayNames(targetBookIds, editionId)
+        return refs.map { ref ->
+            RelatedVerseUi(
+                display = relatedLabel(ref, names),
+                crossTestament = ref.segments.firstOrNull()?.let { segment ->
+                    BibleCatalog.byId(segment.bookId, editionId)?.testament != book.testament
+                } ?: false,
+                reference = ref
+            )
         }
     }
 

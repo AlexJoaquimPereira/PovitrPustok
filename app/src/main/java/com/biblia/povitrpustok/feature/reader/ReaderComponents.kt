@@ -119,15 +119,39 @@ fun ChapterHeader(
     }
 }
 
-/** One heading block; multiple headings render as separate blocks. */
+/**
+ * One heading block; multiple headings render as separate blocks. When
+ * [onParallel] is provided the section head carries the parallel-passages
+ * affordance (S1-10): a compact action row under the heading text.
+ */
 @Composable
-fun HeadingBlock(heading: Heading, modifier: Modifier = Modifier) {
-    BibleHtmlText(
-        document = rememberDocument(heading.html),
-        // F-26: corpus section headings are navigation landmarks.
-        modifier = modifier.fillMaxWidth().semantics { heading() },
-        style = MaterialTheme.typography.titleMedium
-    )
+fun HeadingBlock(
+    heading: Heading,
+    onParallel: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        BibleHtmlText(
+            document = rememberDocument(heading.html),
+            // F-26: corpus section headings are navigation landmarks.
+            modifier = Modifier.fillMaxWidth().semantics { heading() },
+            style = MaterialTheme.typography.titleMedium
+        )
+        if (onParallel != null) {
+            Text(
+                text = stringResource(R.string.reader_parallel_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                // The vertical padding sits INSIDE the clickable bounds so
+                // the touch target is at least 48dp (ATF TouchTargetSizeCheck).
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .clickable(onClick = onParallel, role = Role.Button)
+                    .testTag("reader.section.parallel")
+                    .padding(vertical = 14.dp)
+            )
+        }
+    }
 }
 
 /**
@@ -325,6 +349,7 @@ fun ReaderContent(
     onVerseBookmarkAction: (Long) -> Unit = {},
     onNext: () -> Unit = {},
     onPrevious: () -> Unit = {},
+    onParallelForHeading: (Heading) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val chapter = state.chapter ?: return
@@ -472,7 +497,8 @@ fun ReaderContent(
                 }
                 is ReaderContentItem.Heading -> HeadingBlock(
                     item.heading,
-                    itemWidth.padding(top = 16.dp, bottom = 4.dp)
+                    onParallel = { onParallelForHeading(item.heading) },
+                    modifier = itemWidth.padding(top = 16.dp, bottom = 4.dp)
                 )
                 is ReaderContentItem.Verse -> VerseBlock(
                     verse = item.verse,

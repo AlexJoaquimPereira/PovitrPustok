@@ -76,7 +76,14 @@ data class ReaderUiState(
      * empty means the verse has no references — or the build carries no
      * xref asset, which reads the same to the reader.
      */
-    val relatedVerses: List<RelatedVerseUi>? = null
+    val relatedVerses: List<RelatedVerseUi>? = null,
+    /**
+     * The heading whose section's parallel passages are shown (S1-10), with
+     * the resolved rows in [parallelVerses] (same null/empty semantics as
+     * [relatedVerses]). One parallel sheet at a time.
+     */
+    val parallelHeadingId: Long? = null,
+    val parallelVerses: List<RelatedVerseUi>? = null
 ) {
 
     /** Previous is available only inside the book (position-based). */

@@ -245,6 +245,8 @@
     <string name="reader_related_filter_cross">NT ↔ OT</string>
     <string name="reader_related_filter_empty">No cross-testament references for this verse.</string>
     <string name="reader_related_votes">%1$d votes</string>
+    <string name="reader_parallel_title">Parallel passages</string>
+    <string name="reader_parallel_empty">No parallel passages for this section.</string>
     <string name="about_xrefs_title">Cross-references</string>
     <string name="about_xrefs_subtitle">OpenBible.info · CC BY 4.0</string>
     <string name="about_xrefs_lead">The app bundles about 344,000 verse-to-verse cross-references compiled by OpenBible.info, drawn primarily from the public-domain Treasury of Scripture Knowledge and refined by reader votes.</string>

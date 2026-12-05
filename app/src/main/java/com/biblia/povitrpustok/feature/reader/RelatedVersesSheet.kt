@@ -32,6 +32,10 @@ import com.biblia.povitrpustok.R
 /**
  * Related-verses panel (S1-09): the cross-references outgoing from the
  * selected verse, ranked by votes, with the jump handled by the caller.
+ * The SAME component also serves the section-level parallel-passages panel
+ * (S1-10) through the parametrized title/loading/empty strings — the two
+ * are mutually exclusive in the reader (one modal sheet at a time), which
+ * is why both share the `reader.related.*` test tags.
  *
  * Rows carry edition-aware labels built by the ViewModel ("Isaiah 45:18-20");
  * a cross-testament emphasis filter (the NT<->OT emphasis the roadmap asks
@@ -42,6 +46,9 @@ import com.biblia.povitrpustok.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RelatedVersesSheet(
+    title: String,
+    loadingText: String,
+    emptyText: String,
     related: List<RelatedVerseUi>?,
     onDismiss: () -> Unit,
     onJump: (RelatedVerseUi) -> Unit,
@@ -58,7 +65,7 @@ fun RelatedVersesSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Text(
-                text = stringResource(R.string.reader_related_title),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
             )
@@ -85,7 +92,7 @@ fun RelatedVersesSheet(
             when {
                 related == null -> {
                     Text(
-                        text = stringResource(R.string.reader_related_loading),
+                        text = loadingText,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -97,7 +104,7 @@ fun RelatedVersesSheet(
 
                 related.isEmpty() -> {
                     Text(
-                        text = stringResource(R.string.reader_related_empty),
+                        text = emptyText,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier

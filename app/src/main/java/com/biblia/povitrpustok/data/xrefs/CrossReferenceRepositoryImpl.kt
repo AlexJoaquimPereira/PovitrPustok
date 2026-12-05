@@ -97,10 +97,72 @@ class CrossReferenceRepositoryImpl @Inject constructor(
 
         val rows = ix.database.refsFrom(fromOrdinal, fromChapterNumber, anchor.verseStart)
         if (rows.isEmpty()) return emptyList()
+        return resolveRows(ix, rows, edition.id)
+    }
 
+    override suspend fun refsFromRange(
+        bookId: String,
+        chapterPosition: Int,
+        verseStart: Int,
+        verseEnd: Int,
+        editionId: String,
+        limit: Int
+    ): List<CrossReference> {
+        val edition = BibleEditions.byId(editionId) ?: return emptyList()
+        val ix = index() ?: return emptyList()
+        val fromOsis = ix.osisByBookId[bookId] ?: return emptyList()
+        val fromOrdinal = ix.ordinalByOsis[fromOsis] ?: return emptyList()
+        val fromIndex = chapterIndex(ix, bookId, edition.id)
+            ?: return emptyList()
+        val fromChapterNumber = fromIndex.positionToNumber[chapterPosition]
+            ?: return emptyList()
+        val chapterMax = maxCoveredVerse(ix, bookId, edition.id, fromIndex, chapterPosition)
+        val first = verseStart.coerceIn(1, chapterMax.coerceAtLeast(1))
+        val last = verseEnd.coerceIn(first, chapterMax.coerceAtLeast(1))
+        val rows = ix.database.refsFromRange(
+            fromOrdinal, fromChapterNumber, first, last, limit
+        )
+        if (rows.isEmpty()) return emptyList()
+        // Kotlin-side dedup: the rows arrive votes-descending, so the first
+        // row per target keeps the highest votes AND its own source label
+        // (a SQL GROUP BY with MIN(source) could misattribute curated-ness).
+        val deduped = LinkedHashMap<TargetKey, XrefDatabase.RefRow>(rows.size)
+        for (row in rows) {
+            deduped.putIfAbsent(row.targetKey(), row)
+        }
+        return resolveRows(
+            ix,
+            deduped.values.take(limit.coerceAtLeast(1)),
+            edition.id
+        )
+    }
+
+    /** The dedup key for section-level parallel rows: the full target address. */
+    private data class TargetKey(
+        val toOrdinal: Int,
+        val toCh1: Int,
+        val toV1: Int,
+        val toOrdinal2: Int,
+        val toCh2: Int,
+        val toV2: Int
+    )
+
+    private fun XrefDatabase.RefRow.targetKey(): TargetKey = TargetKey(
+        toOrdinal, toCh1, toV1, toOrdinal2, toCh2, toV2
+    )
+
+    /**
+     * Resolves stored rows into [CrossReference]s, dropping the references
+     * that this edition cannot resolve (the class skip rules).
+     */
+    private suspend fun resolveRows(
+        ix: XrefIndex,
+        rows: List<XrefDatabase.RefRow>,
+        editionId: String
+    ): List<CrossReference> {
         val results = ArrayList<CrossReference>(rows.size)
         for (row in rows) {
-            val segments = resolveTarget(ix, row, edition.id)
+            val segments = resolveTarget(ix, row, editionId)
                 ?: continue // explicitly skipped; see the class rules
             val targetOsis = ix.bookByOrdinal.getValue(row.toOrdinal).osis
             val targetOsis2 = ix.bookByOrdinal.getValue(row.toOrdinal2).osis
@@ -125,7 +187,7 @@ class CrossReferenceRepositoryImpl @Inject constructor(
                     osisTarget = osisTarget,
                     segments = segments,
                     chapterNumbers = segments.map { segment ->
-                        chapterIndex(ix, segment.bookId, edition.id)
+                        chapterIndex(ix, segment.bookId, editionId)
                             ?.positionToNumber?.get(segment.chapterPosition)
                             ?: segment.chapterPosition
                     }

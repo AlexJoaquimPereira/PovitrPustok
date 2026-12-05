@@ -237,6 +237,26 @@ class CrossReferenceResolverTest {
     }
 
     @Test
+    fun range_query_deduplicates_by_target_and_ranks() = runBlocking {
+        // S1-10: refs from verses 2..5 of Alpha chapter 1. Only verses 3 and
+        // 5 carry rows here, both to Col.1.3 with votes 40 and 5 -> the
+        // dedup keeps one row at 40; the verse-6 row is outside the span.
+        val refs = repository.refsFromRange("Alpha", 1, 2, 5)
+        assertEquals(listOf("Col.1.3"), refs.map { it.osisTarget })
+        assertEquals(listOf(40), refs.map { it.votes })
+    }
+
+    @Test
+    fun range_query_clamps_to_the_chapter() = runBlocking {
+        // 99..500 is beyond every fixture verse; only the clamp to the
+        // chapter's last covered verse (10) can see the verse-10 row — an
+        // unclamped BETWEEN would return nothing.
+        val refs = repository.refsFromRange("Alpha", 1, 99, 500)
+        assertEquals(listOf("Col.1.4"), refs.map { it.osisTarget })
+        assertEquals(listOf(3), refs.map { it.votes })
+    }
+
+    @Test
     fun unknown_edition_returns_no_results() = runBlocking {
         assertTrue(repository.refsFrom(VerseAnchor("Alpha", 1, 1), "not-an-edition").isEmpty())
     }
@@ -348,6 +368,10 @@ class CrossReferenceResolverTest {
                 arrayOf(3, 2, 1, 9, 3, 3, 1, 3, 3, 1, "openbible"),    // duplicate-number target
                 arrayOf(3, 3, 1, 8, 3, 1, 1, 3, 2, 2, "openbible"),    // range across duplicates
                 arrayOf(1, 2, 1, 12, 3, 2, 1, 3, 2, 3, "openbible"),   // range inside one duplicated number
+                arrayOf(1, 1, 3, 40, 2, 1, 3, 2, 1, 3, "openbible"),   // S1-10: section-range rows
+                arrayOf(1, 1, 5, 5, 2, 1, 3, 2, 1, 3, "openbible"),    // same target, lower votes -> dedup
+                arrayOf(1, 1, 6, 2, 1, 3, 1, 1, 3, 1, "openbible"),    // outside the queried span
+                arrayOf(1, 1, 10, 3, 2, 1, 4, 2, 1, 4, "openbible"),   // chapter-max verse: clamp probe
                 arrayOf(3, 1, 1, 100, 2, 2, 1, 2, 2, 1, "curated")     // curated row
             )
             for (row in rows) {

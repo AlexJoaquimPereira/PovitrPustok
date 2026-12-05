@@ -270,6 +270,29 @@ Tests: `ReaderRelatedVersesTest` (JVM: labels, edition, empty, the guard, the
 reset), `ReaderRelatedVersesUiTest` (end-to-end on device: long-press → panel
 → filter chips → jump to John 1 → back to a retained Genesis reader).
 
+## Parallel passages at section heads (1.4)
+
+S1-10 reuses the same graph at section level. `CrossReferenceRepository
+.refsFromRange(bookId, chapterPosition, verseStart, verseEnd)` queries the
+from-side index by its `(from_ordinal, from_chapter, from_verse)` prefix — an
+index range, not a table scan — and deduplicates targets by address keeping
+the highest votes, so a section's many verse-level links collapse to one row
+per target. The reader VM derives the section's verse span from the heading's
+`beforeVerse` (clamped to ≥ 1) through the next heading's `beforeVerse` minus
+one (chapter end for the last heading), and `loadParallel` feeds the rows
+through the same label/flag mapping as the verse panel.
+
+UI: every section head carries a compact `Parallel passages` affordance
+(`reader.section.parallel`) that opens the panel titled "Parallel passages"
+(the same sheet component, parametrized title/loading/empty strings, the
+same filter chips and the same jump route — single-book multi-segment rows
+use passage mode, cross-book rows jump to their first segment). Back
+returns to the retained reader like the verse panel. Empty semantics cover
+sections without references and builds without the xref asset alike.
+
+Tests: the resolver range fixtures (dedup + ranking, clamping), the VM span
+mapping + chapter-change reset, and the end-to-end section-head flow.
+
 ## Content packs
 
 Packs are bundled data, never code. The directory layout is

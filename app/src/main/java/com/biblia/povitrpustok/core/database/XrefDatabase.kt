@@ -96,6 +96,54 @@ class XrefDatabase internal constructor(
             }
         }
 
+    /**
+     * All references outgoing from a VERSE RANGE within one chapter, ranked
+     * votes-descending (S1-10). Deduplication happens in the repository, so
+     * each row keeps its OWN source label; the from-side index serves the
+     * equality-equality-BETWEEN predicate as an index range scan. Used for
+     * section-level parallel passages.
+     */
+    fun refsFromRange(
+        fromOrdinal: Int,
+        fromChapter: Int,
+        verseStart: Int,
+        verseEnd: Int,
+        limit: Int
+    ): List<RefRow> =
+        query(
+            """
+            SELECT votes, to_ordinal, to_ch1, to_v1, to_ordinal2, to_ch2, to_v2, source
+            FROM xref_refs
+            WHERE from_ordinal = ? AND from_chapter = ? AND from_verse BETWEEN ? AND ?
+            ORDER BY votes DESC, to_ordinal, to_ch1, to_v1, to_ordinal2, to_ch2, to_v2, source
+            LIMIT ?
+            """.trimIndent(),
+            arrayOf(
+                fromOrdinal.toString(),
+                fromChapter.toString(),
+                verseStart.toString(),
+                verseEnd.toString(),
+                limit.toString()
+            )
+        ) { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(
+                        RefRow(
+                            votes = cursor.getInt(0),
+                            toOrdinal = cursor.getInt(1),
+                            toCh1 = cursor.getInt(2),
+                            toV1 = cursor.getInt(3),
+                            toOrdinal2 = cursor.getInt(4),
+                            toCh2 = cursor.getInt(5),
+                            toV2 = cursor.getInt(6),
+                            source = cursor.getString(7)
+                        )
+                    )
+                }
+            }
+        }
+
     /** One `xref_meta` value, or null when absent. */
     fun metaValue(key: String): String? =
         query(
