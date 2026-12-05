@@ -167,6 +167,37 @@ class BibleDatabase internal constructor(
             }
         }
 
+    /**
+     * The largest verse number covered by any source record of the chapter
+     * (REF-02): `MAX(COALESCE(verse_end, verse_start))`. Null when the
+     * chapter has no verse records. Used by the cross-reference resolver to
+     * clamp range targets to what the edition actually contains.
+     */
+    fun maxCoveredVerse(chapterId: Long): Int? =
+        query(
+            "SELECT MAX(CASE WHEN verse_end IS NULL THEN verse_start ELSE verse_end END) FROM verses WHERE chapter_id = ?",
+            arrayOf(chapterId.toString())
+        ) { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getInt(0) else null
+        }
+
+    /**
+     * Whether any source record of the chapter covers [verse] (REF-02) —
+     * the cross-reference resolver's existence check for OSIS verse
+     * addresses. Same coverage rule as [getVersesCovering].
+     */
+    fun verseCovered(chapterId: Long, verse: Int): Boolean =
+        query(
+            """
+            SELECT 1 FROM verses
+            WHERE chapter_id = ?
+              AND verse_start <= CAST(? AS INTEGER)
+              AND (CASE WHEN verse_end IS NULL THEN verse_start ELSE verse_end END) >= CAST(? AS INTEGER)
+            LIMIT 1
+            """.trimIndent(),
+            arrayOf(chapterId.toString(), verse.toString(), verse.toString())
+        ) { cursor -> cursor.moveToFirst() }
+
     /** Introduction blocks in source order; never flattened (plan §11, §34). */
     fun getIntroductionBlocks(bookId: String): List<IntroductionBlock> =
         query(

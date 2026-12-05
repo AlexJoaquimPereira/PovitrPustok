@@ -2,8 +2,10 @@ package com.biblia.povitrpustok.data.di
 
 import android.content.Context
 import com.biblia.povitrpustok.core.database.AssetBibleDatabaseProvider
+import com.biblia.povitrpustok.core.database.AssetXrefDatabaseProvider
 import com.biblia.povitrpustok.core.database.BibleAssetSource
 import com.biblia.povitrpustok.core.database.BibleDatabaseProvider
+import com.biblia.povitrpustok.core.database.XrefDatabaseProvider
 import com.biblia.povitrpustok.data.app.AppDatabase
 import com.biblia.povitrpustok.data.app.BookmarkRepositoryImpl
 import com.biblia.povitrpustok.data.bible.BibleRepositoryImpl
@@ -13,11 +15,13 @@ import com.biblia.povitrpustok.data.bible.BookTitleRepositoryImpl
 import com.biblia.povitrpustok.data.bible.ScriptureReferenceResolverImpl
 import com.biblia.povitrpustok.data.liturgy.CatholicReadingsApi
 import com.biblia.povitrpustok.data.liturgy.LiturgicalRepositoryImpl
+import com.biblia.povitrpustok.data.xrefs.CrossReferenceRepositoryImpl
 import com.biblia.povitrpustok.domain.repository.BibleRepository
 import com.biblia.povitrpustok.domain.repository.BibleSearchRepository
 import com.biblia.povitrpustok.domain.repository.BookNameRepository
 import com.biblia.povitrpustok.domain.repository.BookTitleRepository
 import com.biblia.povitrpustok.domain.repository.BookmarkRepository
+import com.biblia.povitrpustok.domain.repository.CrossReferenceRepository
 import com.biblia.povitrpustok.domain.repository.LiturgicalRepository
 import com.biblia.povitrpustok.domain.repository.ScriptureReferenceResolver
 import com.google.gson.Gson
@@ -91,6 +95,20 @@ object DataModule {
     fun provideScriptureReferenceResolver(
         repository: BibleRepository
     ): ScriptureReferenceResolver = ScriptureReferenceResolverImpl(repository)
+
+    @Provides
+    @Singleton
+    fun provideXrefDatabaseProvider(
+        @ApplicationContext context: Context,
+        assetSource: BibleAssetSource
+    ): XrefDatabaseProvider = AssetXrefDatabaseProvider(context, assetSource)
+
+    @Provides
+    @Singleton
+    fun provideCrossReferenceRepository(
+        xrefProvider: XrefDatabaseProvider,
+        bibleProvider: BibleDatabaseProvider
+    ): CrossReferenceRepository = CrossReferenceRepositoryImpl(xrefProvider, bibleProvider)
 
     @Provides
     @Singleton
