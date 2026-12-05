@@ -43,6 +43,11 @@ book ordinals; the app-side resolver (S1-08) splits ranges at chapter
 boundaries per edition. The asset is `*.sqlite` and therefore gitignored,
 exactly like the Bible editions; the manifest is the committed record.
 
+The About page's data-meta line hardcodes the source date
+(`about_xrefs_data_meta` in `strings.xml`); when re-pinning a newer dataset,
+update that string together with the regenerated manifest so the two never
+drift.
+
 ## Data notes
 
 - References are directional and single-verse on the *from* side.

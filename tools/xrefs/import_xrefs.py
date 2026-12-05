@@ -109,8 +109,10 @@ def main() -> int:
             raise SystemExit(f"{args.data}:{line_no}: unknown OSIS book in {from_ref!r}")
         if target[0] not in by_osis or target[3] not in by_osis:
             raise SystemExit(f"{args.data}:{line_no}: unknown OSIS book in {to_ref!r}")
-        if source[3] != source[0]:
-            raise SystemExit(f"{args.data}:{line_no}: from-ref must be a single verse")
+        if source[1] != source[4] or source[2] != source[5]:
+            raise SystemExit(
+                f"{args.data}:{line_no}: from-ref must be a single verse, got {from_ref!r}"
+            )
         to_ord = by_osis[target[0]]["ordinal"]
         to_ord2 = by_osis[target[3]]["ordinal"]
         if to_ord2 != to_ord:

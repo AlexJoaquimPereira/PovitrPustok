@@ -128,6 +128,9 @@ def main() -> int:
         ).fetchone()[0]
         if malformed:
             fail(f"{malformed} refs have an inverted within-book range")
+        # Cross-book range direction is not comparable (the end book's
+        # chapters are a different sequence); the 18 upstream rows were
+        # verified forward during the S1-07 import.
         degenerate = conn.execute(
             "SELECT COUNT(*) FROM xref_refs WHERE to_ordinal = to_ordinal2 AND "
             "to_ch1 = to_ch2 AND to_v1 = to_v2"

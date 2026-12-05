@@ -77,6 +77,7 @@ def main() -> int:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     valid = False
+    downloaded = False
     if SOURCE_ZIP.is_file() and SOURCE_ZIP.stat().st_size == SOURCE_BYTES:
         digest = sha256_file(SOURCE_ZIP)
         if digest == SOURCE_SHA256:
@@ -91,6 +92,7 @@ def main() -> int:
     if not valid or args.force:
         print(f"Downloading {SOURCE_URL} …")
         download(SOURCE_URL, SOURCE_ZIP)
+        downloaded = True
         digest = sha256_file(SOURCE_ZIP)
         if digest != SOURCE_SHA256:
             SOURCE_ZIP.unlink(missing_ok=True)
@@ -100,7 +102,10 @@ def main() -> int:
             )
             return 1
 
-    if args.force or not RAW_TXT.is_file():
+    # Re-extract whenever the archive was (re-)downloaded so a stale
+    # cross_references.txt from the old zip can never survive alongside the
+    # new one; otherwise extract only when the text file is missing.
+    if downloaded or args.force or not RAW_TXT.is_file():
         extract_zip(SOURCE_ZIP, RAW_TXT)
     if not RAW_TXT.is_file():
         print(f"Missing {RAW_TXT} after extraction", file=sys.stderr)

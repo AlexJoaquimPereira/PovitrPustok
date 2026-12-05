@@ -185,8 +185,10 @@ def load_curated(path: Path = CURATED_PATH) -> list[tuple[tuple[int, int, int, i
             target = parse_ref(fields[1].strip())
             if source is None or target is None:
                 raise SystemExit(f"{path}:{line_no}: unparseable reference")
-            if source[0] not in by_osis or target[0] not in by_osis:
-                raise SystemExit(f"{path}:{line_no}: unknown OSIS book")
+            if source[0] not in by_osis or source[3] not in by_osis:
+                raise SystemExit(f"{path}:{line_no}: unknown OSIS book in {fields[0]!r}")
+            if target[0] not in by_osis or target[3] not in by_osis:
+                raise SystemExit(f"{path}:{line_no}: unknown OSIS book in {fields[1]!r}")
             if not ({source[0], source[3]} & deuterocanon or {target[0], target[3]} & deuterocanon):
                 raise SystemExit(
                     f"{path}:{line_no}: curated rows must involve a deuterocanonical book"
