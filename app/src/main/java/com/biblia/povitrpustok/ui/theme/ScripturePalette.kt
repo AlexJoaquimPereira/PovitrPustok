@@ -20,6 +20,13 @@ import kotlin.math.pow
  * markers. [redLetterEnabled] is groundwork for a future reading preference;
  * it is always on until Settings exposes it.
  *
+ * S1-12: [highlight] resolves a persisted highlight palette index (the
+ * `highlights.color` column stores a UI-owned index, never an ARGB value) to
+ * a solid verse surface. The four hues sit away from the blue state surfaces
+ * and the warm bookmarked cream so a highlighted verse never reads as one of
+ * those states; [highlight] returns null for an unknown index and the verse
+ * row then falls back to its other states.
+ *
  * F2-06: [redLetter], [verseNumber] and [metaText] are [ContrastPair]s from
  * [ThemeContrastTokens], so each quiet ink travels with the surface it is
  * drawn on and its ratio is testable. [red] is derived from [redLetter] so
@@ -36,6 +43,10 @@ data class ScripturePalette(
     val target: Color,
     val bookmarked: Color,
     val gutterAccent: Color,
+    val highlightLavender: Color,
+    val highlightRose: Color,
+    val highlightMint: Color,
+    val highlightPeach: Color,
     val redLetter: ContrastPair,
     val verseNumber: ContrastPair,
     val metaText: ContrastPair,
@@ -45,7 +56,23 @@ data class ScripturePalette(
     val red: Color
         get() = redLetter.text
 
+    /**
+     * The verse surface for a persisted highlight palette index (1–4), or
+     * null when the index is unknown — the caller then keeps its other
+     * states. Index 1–4 are stable data: exports carry them verbatim.
+     */
+    fun highlight(index: Int): Color? = when (index) {
+        1 -> highlightLavender
+        2 -> highlightRose
+        3 -> highlightMint
+        4 -> highlightPeach
+        else -> null
+    }
+
     companion object {
+        /** The highlight palette indexes the UI offers (stable in exports). */
+        val HIGHLIGHT_INDEXES = 1..4
+
         /** Light reading surface: near-white paper, deep saturated ink. */
         val Light = ScripturePalette(
             green = Color(0xFF0E6B36),
@@ -58,6 +85,10 @@ data class ScripturePalette(
             target = Color(0xFFDCE9FF),
             bookmarked = Color(0xFFFFF4D6),
             gutterAccent = LightPrimary,
+            highlightLavender = Color(0xFFEFE9FF),
+            highlightRose = Color(0xFFFFE7EF),
+            highlightMint = Color(0xFFDFF3E7),
+            highlightPeach = Color(0xFFFFE9DC),
             redLetter = ThemeContrastTokens.Light.redLetter,
             verseNumber = ThemeContrastTokens.Light.verseNumber,
             metaText = ThemeContrastTokens.Light.metaText
@@ -75,6 +106,10 @@ data class ScripturePalette(
             target = Color(0xFF22324C),
             bookmarked = Color(0xFF3A2F14),
             gutterAccent = DarkPrimary,
+            highlightLavender = Color(0xFF2C2440),
+            highlightRose = Color(0xFF3E2430),
+            highlightMint = Color(0xFF1C3527),
+            highlightPeach = Color(0xFF3A2A1E),
             redLetter = ThemeContrastTokens.Dark.redLetter,
             verseNumber = ThemeContrastTokens.Dark.verseNumber,
             metaText = ThemeContrastTokens.Dark.metaText

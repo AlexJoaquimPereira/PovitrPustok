@@ -12,6 +12,7 @@ import com.biblia.povitrpustok.domain.model.Bookmark
 import com.biblia.povitrpustok.domain.model.Chapter
 import com.biblia.povitrpustok.domain.model.CrossReference
 import com.biblia.povitrpustok.domain.model.Heading
+import com.biblia.povitrpustok.domain.model.Highlight
 import com.biblia.povitrpustok.domain.model.ReaderPassageSpec
 import com.biblia.povitrpustok.domain.model.Verse
 import com.biblia.povitrpustok.domain.model.VerseAnchor
@@ -19,6 +20,7 @@ import com.biblia.povitrpustok.domain.repository.BibleRepository
 import com.biblia.povitrpustok.domain.repository.BookNameRepository
 import com.biblia.povitrpustok.domain.repository.BookmarkRepository
 import com.biblia.povitrpustok.domain.repository.CrossReferenceRepository
+import com.biblia.povitrpustok.domain.repository.AnnotationRepository
 import com.biblia.povitrpustok.domain.repository.ReadingPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -68,6 +71,12 @@ class ReaderViewModel @Inject constructor(
      * production binds the real implementation in the DI module.
      */
     private val crossReferences: CrossReferenceRepository = CrossReferenceRepository.NONE,
+    /**
+     * User annotations for the reader's notes and highlights (S1-12). Tests
+     * that do not exercise them keep the default, which stores nothing;
+     * production binds the real implementation in the DI module.
+     */
+    private val annotations: AnnotationRepository = AnnotationRepository.NONE,
     /**
      * Playback is injected so the ViewModel owns its lifecycle. Tests that do
      * not exercise speech keep the default, which has no engine.
@@ -116,6 +125,9 @@ class ReaderViewModel @Inject constructor(
     private var bookId: String? = null
     private var loadJob: Job? = null
     private var bookmarkObservation: Job? = null
+    private var highlightObservation: Job? = null
+    private var noteObservation: Job? = null
+    private var noteDraftJob: Job? = null
     private var relatedJob: Job? = null
     private var parallelJob: Job? = null
     private var lastRequest: LoadRequest? = null
@@ -190,6 +202,10 @@ class ReaderViewModel @Inject constructor(
         // F-06/audit: the previous chapter's bookmark ids must not stay live
         // while the next chapter loads (row ids can collide).
         bookmarkObservation?.cancel()
+        // S1-12: same for the previous chapter's highlight colours and note
+        // ids (row ids can collide).
+        highlightObservation?.cancel()
+        noteObservation?.cancel()
         // S1-09: an in-flight related-verses query belongs to the previous
         // verse; cancel it so its result never lands on the new chapter.
         relatedJob?.cancel()
@@ -207,7 +223,9 @@ class ReaderViewModel @Inject constructor(
                         loadError = null,
                         relatedVerses = null,
                         parallelVerses = null,
-                        parallelHeadingId = null
+                        parallelHeadingId = null,
+                        // A draft belongs to the previous verse (S1-12).
+                        noteDraft = null
                     )
                 } else {
                     state.copy(
@@ -220,7 +238,8 @@ class ReaderViewModel @Inject constructor(
                         chapters = emptyList(),
                         relatedVerses = null,
                         parallelVerses = null,
-                        parallelHeadingId = null
+                        parallelHeadingId = null,
+                        noteDraft = null
                     )
                 }
             }
@@ -282,6 +301,12 @@ class ReaderViewModel @Inject constructor(
                             .map { it.chapter.position }
                             .distinct()
                     )
+                    observeAnnotations(
+                        bookId = bookId,
+                        chapterPositions = chapterContents.values
+                            .map { it.chapter.position }
+                            .distinct()
+                    )
                     bookmarkRepository.updateReadingState(bookId, firstContent.chapter.position)
                     return@launch
                 }
@@ -308,6 +333,7 @@ class ReaderViewModel @Inject constructor(
                     editionId = resolvedEditionId
                 )
                 observeChapterBookmarks(bookId, content.chapter.position)
+                observeAnnotations(bookId, listOf(content.chapter.position))
                 bookmarkRepository.updateReadingState(bookId, chapterPosition)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -328,6 +354,8 @@ class ReaderViewModel @Inject constructor(
      * passage from the previous chapter active over the retained content.
      */
     private fun setLoadError(error: ReaderLoadError) {
+        highlightObservation?.cancel()
+        noteObservation?.cancel()
         _uiState.update {
             it.copy(
                 isLoading = false,
@@ -341,6 +369,10 @@ class ReaderViewModel @Inject constructor(
                 relatedVerses = null,
                 parallelVerses = null,
                 parallelHeadingId = null,
+                // S1-12: no annotations belong to a failed load.
+                highlightedVerseColors = emptyMap(),
+                notedVerseIds = emptySet(),
+                noteDraft = null,
                 // A failed load of a different book must not keep the old
                 // book's English secondary name next to the new title (F-12).
                 book = it.book?.takeIf { book -> book.id == bookId }
@@ -394,7 +426,7 @@ class ReaderViewModel @Inject constructor(
                 chapterLists.flatMap { it }
             }.collect { bookmarks ->
                 _uiState.update { state ->
-                    state.copy(bookmarkedVerseIds = state.verseIdsFor(bookmarks))
+                    state.copy(bookmarkedVerseIds = state.verseIdsForAnchors(bookmarks.map { it.anchor }))
                 }
             }
         }
@@ -407,34 +439,90 @@ class ReaderViewModel @Inject constructor(
             bookmarkRepository.observeBookmarksForChapter(bookId, chapterPosition)
                 .collect { bookmarks ->
                     _uiState.update { state ->
-                        state.copy(bookmarkedVerseIds = state.verseIdsFor(bookmarks))
+                        state.copy(bookmarkedVerseIds = state.verseIdsForAnchors(bookmarks.map { it.anchor }))
                     }
                 }
         }
     }
 
     /**
-     * Maps stable bookmark anchors to the row ids of the currently rendered
-     * verses. The row id is presentation state only; the bookmark itself is
-     * never keyed by it.
+     * Observes the chapter-scoped highlight colours and note ids (S1-12),
+     * across one position per chapter in passage mode. Two collectors (one
+     * per field) keep each update a single copy: neither flow depends on
+     * the other, and a slow tag write can never stall colour updates.
      */
-    private fun ReaderUiState.verseIdsFor(
-        bookmarks: List<Bookmark>
-    ): Set<Long> {
-        val chapters = if (passageChapters.isNotEmpty()) {
+    private fun observeAnnotations(bookId: String, chapterPositions: List<Int>) {
+        if (chapterPositions.isEmpty()) return
+        highlightObservation?.cancel()
+        noteObservation?.cancel()
+        highlightObservation = viewModelScope.launch {
+            combine(
+                chapterPositions.map { annotations.observeHighlightsForChapter(bookId, it) }
+            ) { chapterLists ->
+                chapterLists.flatMap { it }
+            }.collect { highlights ->
+                _uiState.update { state ->
+                    state.copy(highlightedVerseColors = state.highlightColorsFor(highlights))
+                }
+            }
+        }
+        noteObservation = viewModelScope.launch {
+            combine(
+                chapterPositions.map { annotations.observeNotesForChapter(bookId, it) }
+            ) { chapterLists ->
+                chapterLists.flatMap { it }
+            }.collect { notes ->
+                _uiState.update { state ->
+                    state.copy(notedVerseIds = state.verseIdsForAnchors(notes.map { it.anchor }))
+                }
+            }
+        }
+    }
+
+    /** The chapters (position → verses) an annotation lookup must match. */
+    private fun ReaderUiState.chaptersForMatching(): List<Pair<Int, List<Verse>>> =
+        if (passageChapters.isNotEmpty()) {
             passageChapters.map { part -> part.chapter.position to part.verses }
         } else {
             listOfNotNull(chapter?.let { it.position to verses })
         }
-        return bookmarks.mapNotNull { bookmark ->
+
+    /**
+     * Maps stable annotation anchors to the row ids of the currently
+     * rendered verses. The row id is presentation state only; the
+     * annotation itself is never keyed by it.
+     */
+    private fun ReaderUiState.verseIdsForAnchors(
+        anchors: List<VerseAnchor>
+    ): Set<Long> {
+        val chapters = chaptersForMatching()
+        return anchors.mapNotNull { anchor ->
             val versesForChapter = chapters.firstOrNull {
-                it.first == bookmark.anchor.chapterPosition
+                it.first == anchor.chapterPosition
             }?.second.orEmpty()
             versesForChapter.firstOrNull { verse ->
-                verse.verseStart == bookmark.anchor.verseStart &&
-                    verse.verseEnd == bookmark.anchor.verseEnd
+                verse.verseStart == anchor.verseStart &&
+                    verse.verseEnd == anchor.verseEnd
             }?.id
         }.toSet()
+    }
+
+    /** Maps persisted highlights to verse row id → palette index (S1-12). */
+    private fun ReaderUiState.highlightColorsFor(
+        highlights: List<Highlight>
+    ): Map<Long, Int> {
+        val chapters = chaptersForMatching()
+        return buildMap {
+            highlights.forEach { highlight ->
+                val versesForChapter = chapters.firstOrNull {
+                    it.first == highlight.anchor.chapterPosition
+                }?.second.orEmpty()
+                versesForChapter.firstOrNull { verse ->
+                    verse.verseStart == highlight.anchor.verseStart &&
+                        verse.verseEnd == highlight.anchor.verseEnd
+                }?.id?.let { verseId -> put(verseId, highlight.color) }
+            }
+        }
     }
 
     /**
@@ -530,6 +618,213 @@ class ReaderViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    /** A verse resolved for annotation writes (S1-12): chapter + verse pair. */
+    private data class ResolvedVerse(val chapter: Chapter, val verse: Verse)
+
+    /**
+     * Resolves a reader row id to its chapter + verse, following the same
+     * passage-mode rule as [toggleBookmarkFor]: only the first passage
+     * chapter lives in [ReaderUiState.verses]; later chapters resolve
+     * through [ReaderUiState.passageChapters].
+     */
+    private fun resolveAnnotatedVerse(verseId: Long): ResolvedVerse? {
+        val state = _uiState.value
+        val direct = state.verses.firstOrNull { it.id == verseId }
+        val passagePart = if (direct == null) {
+            state.passageChapters.firstOrNull { part -> part.verses.any { it.id == verseId } }
+        } else {
+            null
+        }
+        val chapter = if (direct != null) state.chapter else passagePart?.chapter
+        val verse = direct ?: passagePart?.verses?.firstOrNull { it.id == verseId }
+        return if (chapter == null || verse == null) null else ResolvedVerse(chapter, verse)
+    }
+
+    private fun ResolvedVerse.anchorFor(bookId: String): VerseAnchor = VerseAnchor(
+        bookId = bookId,
+        chapterPosition = chapter.position,
+        verseStart = verse.verseStart,
+        verseEnd = verse.verseEnd
+    )
+
+    /**
+     * Loads the note editor's working state for [verseId] (S1-12): the
+     * persisted note (or an empty draft) plus every active tag with its
+     * attached flag. Tags become attachable only once the note row exists
+     * (they join notes, never bare verses).
+     */
+    fun loadNoteDraft(verseId: Long) {
+        val resolved = resolveAnnotatedVerse(verseId) ?: return
+        val bookId = _uiState.value.book?.id ?: return
+        // A double-tap on different verses must not let the slower load win.
+        noteDraftJob?.cancel()
+        noteDraftJob = viewModelScope.launch {
+            val anchor = resolved.anchorFor(bookId)
+            val note = annotations.noteFor(anchor)
+            val allTags = annotations.observeTags().first()
+            val attached = note?.let { existing ->
+                annotations.tagsForNote(existing.id).map { it.id }.toSet()
+            } ?: emptySet()
+            _uiState.update { state ->
+                state.copy(
+                    noteDraft = NoteDraftUi(
+                        verseId = verseId,
+                        anchor = anchor,
+                        chapterNumber = resolved.chapter.number,
+                        noteId = note?.id,
+                        body = note?.body ?: "",
+                        tags = allTags.map { tag ->
+                            NoteDraftTagUi(id = tag.id, name = tag.name, attached = tag.id in attached)
+                        }
+                    )
+                )
+            }
+        }
+    }
+
+    /** Closes the editor without touching the database. */
+    fun dismissNoteDraft() {
+        _uiState.update { it.copy(noteDraft = null) }
+    }
+
+    /**
+     * Creates or updates the draft's note (S1-12) and emits a confirmation.
+     * Deliberately does NOT refresh the draft: the screen closes the editor
+     * on save, and a late re-load would re-open it. Tags become attachable
+     * when the editor is reopened on the persisted row.
+     */
+    fun saveNoteDraft(body: String) {
+        val draft = _uiState.value.noteDraft ?: return
+        val trimmed = body.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            annotations.saveNote(draft.anchor, draft.chapterNumber, trimmed)
+            _events.tryEmit(
+                ReaderEvent.NoteSaved(
+                    chapterNumber = draft.chapterNumber,
+                    verseNumber = draft.anchor.verseStart,
+                    bookName = _uiState.value.bookDisplayName
+                )
+            )
+        }
+    }
+
+    /**
+     * Tombstones the draft's note (S1-12) and emits a destructive event
+     * whose undo re-saves the exact body through [undoNoteDelete].
+     */
+    fun deleteNoteDraft() {
+        val draft = _uiState.value.noteDraft ?: return
+        if (draft.noteId == null) {
+            dismissNoteDraft()
+            return
+        }
+        viewModelScope.launch {
+            annotations.deleteNote(draft.anchor)
+            // Clear the draft BEFORE the event: the sheet closes immediately
+            // and the snackbar is never covered by its exit animation.
+            _uiState.update { it.copy(noteDraft = null) }
+            _events.tryEmit(
+                ReaderEvent.NoteDeleted(
+                    anchor = draft.anchor,
+                    chapterNumber = draft.chapterNumber,
+                    verseNumber = draft.anchor.verseStart,
+                    body = draft.body,
+                    bookName = _uiState.value.bookDisplayName
+                )
+            )
+        }
+    }
+
+    /** F-09 for notes: re-saves the exact deleted body on the same anchor. */
+    fun undoNoteDelete(event: ReaderEvent.NoteDeleted) {
+        viewModelScope.launch {
+            annotations.saveNote(event.anchor, event.chapterNumber, event.body)
+        }
+    }
+
+    /**
+     * Attaches or detaches [tagId] on the draft's note row (S1-12). A draft
+     * without a persisted note row has nothing to join — the UI keeps the
+     * chips disabled until the note is saved.
+     */
+    fun toggleNoteDraftTag(tagId: String) {
+        val draft = _uiState.value.noteDraft ?: return
+        val noteId = draft.noteId ?: return
+        val tag = draft.tags.firstOrNull { it.id == tagId } ?: return
+        viewModelScope.launch {
+            if (tag.attached) {
+                annotations.detachTag(noteId, tagId)
+            } else {
+                annotations.attachTag(noteId, tagId)
+            }
+            loadNoteDraft(draft.verseId)
+        }
+    }
+
+    /**
+     * Creates a tag (or resurrects a tombstoned one) and attaches it to the
+     * draft's note (S1-12). A duplicate active name is a no-op refresh.
+     */
+    fun createNoteDraftTag(name: String) {
+        val draft = _uiState.value.noteDraft ?: return
+        val noteId = draft.noteId ?: return
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            val tag = annotations.createTag(trimmed)
+            if (tag != null) {
+                annotations.attachTag(noteId, tag.id)
+            }
+            loadNoteDraft(draft.verseId)
+        }
+    }
+
+    /**
+     * Sets (or recolours/resurrects) the highlight on [verseId]'s anchor
+     * (S1-12). Not destructive — the verse surface itself is the feedback.
+     */
+    fun setHighlightFor(verseId: Long, color: Int) {
+        val resolved = resolveAnnotatedVerse(verseId) ?: return
+        val bookId = _uiState.value.book?.id ?: return
+        viewModelScope.launch {
+            annotations.setHighlight(resolved.anchorFor(bookId), resolved.chapter.number, color)
+        }
+    }
+
+    /**
+     * Removes the highlight on [verseId]'s anchor (S1-12) and emits a
+     * destructive event whose undo re-sets the exact previous colour
+     * through [undoHighlightRemove].
+     */
+    fun removeHighlightFor(verseId: Long) {
+        val resolved = resolveAnnotatedVerse(verseId) ?: return
+        val bookId = _uiState.value.book?.id ?: return
+        viewModelScope.launch {
+            val anchor = resolved.anchorFor(bookId)
+            val previous = annotations.highlightFor(anchor)
+            annotations.removeHighlight(anchor)
+            if (previous != null) {
+                _events.tryEmit(
+                    ReaderEvent.HighlightRemoved(
+                        anchor = anchor,
+                        chapterNumber = resolved.chapter.number,
+                        verseNumber = resolved.verse.verseStart,
+                        previousColor = previous.color,
+                        bookName = _uiState.value.bookDisplayName
+                    )
+                )
+            }
+        }
+    }
+
+    /** F-09 for highlights: re-sets the exact removed colour on the same anchor. */
+    fun undoHighlightRemove(event: ReaderEvent.HighlightRemoved) {
+        viewModelScope.launch {
+            annotations.setHighlight(event.anchor, event.chapterNumber, event.previousColor)
         }
     }
 

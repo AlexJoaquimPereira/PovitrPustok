@@ -15,7 +15,7 @@ the app never re-imports, rewrites or "fixes" it.
 | **Compile SDK / Target SDK** | 36 / 36 |
 | **Language / UI** | Kotlin 2.2.10 · Jetpack Compose · Material 3 |
 | **Architecture** | Layered: UI → ViewModel → Repository → datasource |
-| **Tests** | 709 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 118 instrumented tests (3 FTS5-only + 1 network-dependent skip when offline) |
+| **Tests** | 737 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 124 instrumented tests (3 FTS5-only + 1 network-dependent skip when offline) |
 
 ---
 
@@ -162,7 +162,7 @@ choice. Settings also shows the app version and the entry to **About**.
 
 ### 2.10 More
 A short hub for the secondary entries that do not need their own top-level tab: **Search**,
-**Bookmarks**, **Daily Reading**, **Go to reference**, and **Settings & about**. It opens the
+**Bookmarks**, **Notes**, **Daily Reading**, **Go to reference**, and **Settings & about**. It opens the
 same routes as Home and does not load or duplicate any Bible content.
 
 ### 2.11 Localization
@@ -174,8 +174,8 @@ and scope rules live in `docs/translations/`; the generator is
 fallback for any key without a Romi value. Settings > **APP LANGUAGE** switches between English and
 Konkani (Romi) without leaving the app; Android's per-app language screen remains a second entry
 point. The **BIBLE TRANSLATION** control, the two English-edition About pages and the
-reader/study features of 1.4 are covered by the Romi translation; the 24 cross-reference,
-parallel-passage and cross-reference-disclosure strings added in 1.4 still render the English
+reader/study features of 1.4 are covered by the Romi translation; the cross-reference,
+parallel-passage, notes and highlights strings added since 1.4.0 still render the English
 fallback until the worksheet gains Romi cells for them (keep-English, pending the manual pass).
 
 ---
@@ -206,6 +206,7 @@ the suite and keep their existing top bar and back handling.
 | `reference` | Scripture reference entry | — |
 | `daily-reading` | Daily Reading | — |
 | `bookmarks` | Bookmarks | — |
+| `notes` | Notes (verse notes with tag filter and search, S1-12) | — |
 | `settings` | Settings (reading preferences) | — |
 | `about` | About landing page | — |
 | `about/source-edition` | Source edition disclosure | — |
@@ -523,7 +524,7 @@ PovitrPustok/
 │       │   │   ├── feature/{about,bookmarks,books,common,dailyreading,more,reader,reference,search,settings}
 │       │   │   └── ui/{adaptive,theme,components, AppVersion, HomeScreen, HomeViewModel, PovitrPustokApp}
 │       │   └── res/                     # strings, themes, adaptive launcher icons
-│       ├── test/                        # 709 JVM unit tests + HTML fixtures
+│       ├── test/                        # 737 JVM unit tests + HTML fixtures
 │       └── androidTest/                 # 118 instrumented tests
 ├── docs/                                 # architecture, rights, content-pack, performance and release documentation
 ├── tools/{corpus,release}/               # corpus importer/audit, release packaging
@@ -666,7 +667,7 @@ made private again, Obtainium needs a GitHub token with read access.
 
 | Suite | Count | Runner | Notes |
 |---|---|---|---|
-| JVM unit tests | **709** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
+| JVM unit tests | **737** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
 | Instrumented tests | **118** | AndroidJUnitRunner | Compile with `:app:assembleDebugAndroidTest`; require an API 30+ device. On the API 35 emulator: 114 executed / 0 failed / 4 skips (3 FTS5-only + the network-dependent Daily Reading test when the device is offline) |
 
 39 unit-test classes use `RobolectricTestRunner` because they exercise real Android resources,

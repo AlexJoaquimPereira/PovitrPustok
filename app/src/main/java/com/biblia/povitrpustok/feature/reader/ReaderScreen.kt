@@ -44,6 +44,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -161,6 +162,10 @@ fun ReaderScreen(
     // S1-10: the parallel-passages panel opens from a section head; the
     // heading is transient and its data is ViewModel-side, so same rule.
     var parallelOpen by remember { mutableStateOf(false) }
+    // S1-12: the highlight palette opens from the verse action sheet. Plain
+    // remember: the sheet is transient, the persisted colour lives in the
+    // observed state.
+    var highlightVerseId by remember { mutableStateOf<Long?>(null) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
@@ -185,6 +190,51 @@ fun ReaderScreen(
                     )
                     if (result == SnackbarResult.ActionPerformed) {
                         viewModel.undoBookmarkChange(event)
+                    }
+                }
+
+                is ReaderEvent.NoteSaved -> {
+                    snackbarHostState.showSnackbar(
+                        context.getString(
+                            R.string.reader_note_saved,
+                            event.bookName,
+                            event.chapterNumber,
+                            event.verseNumber
+                        )
+                    )
+                }
+
+                is ReaderEvent.NoteDeleted -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(
+                            R.string.reader_note_deleted,
+                            event.bookName,
+                            event.chapterNumber,
+                            event.verseNumber
+                        ),
+                        actionLabel = context.getString(R.string.reader_undo),
+                        // Long: the closing sheet's exit animation can eat a
+                        // Short snackbar before the reader sees the Undo.
+                        duration = SnackbarDuration.Long
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.undoNoteDelete(event)
+                    }
+                }
+
+                is ReaderEvent.HighlightRemoved -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(
+                            R.string.reader_highlight_removed,
+                            event.bookName,
+                            event.chapterNumber,
+                            event.verseNumber
+                        ),
+                        actionLabel = context.getString(R.string.reader_undo),
+                        duration = SnackbarDuration.Long
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.undoHighlightRemove(event)
                     }
                 }
             }
@@ -334,6 +384,8 @@ fun ReaderScreen(
         )
         VerseActionSheet(
             isBookmarked = state.bookmarkedVerseIds.contains(actionVerse.id),
+            hasNote = state.notedVerseIds.contains(actionVerse.id),
+            isHighlighted = state.highlightedVerseColors.containsKey(actionVerse.id),
             onDismiss = { actionVerseId = null },
             onRead = {
                 actionVerseId = null
@@ -373,7 +425,44 @@ fun ReaderScreen(
                 actionVerseId = null
                 viewModel.loadRelated(actionVerse)
                 relatedOpen = true
+            },
+            onNote = {
+                actionVerseId = null
+                viewModel.loadNoteDraft(actionVerse.id)
+            },
+            onHighlight = {
+                actionVerseId = null
+                highlightVerseId = actionVerse.id
             }
+        )
+    }
+    // S1-12: the highlight palette and the note editor both open from the
+    // verse action sheet; the editor's draft lives in the ViewModel state.
+    if (highlightVerseId != null) {
+        HighlightSheet(
+            selectedIndex = state.highlightedVerseColors[highlightVerseId],
+            onDismiss = { highlightVerseId = null },
+            onSelect = { index ->
+                highlightVerseId?.let { viewModel.setHighlightFor(it, index) }
+                highlightVerseId = null
+            },
+            onRemove = {
+                highlightVerseId?.let { viewModel.removeHighlightFor(it) }
+                highlightVerseId = null
+            }
+        )
+    }
+    state.noteDraft?.let { draft ->
+        NoteEditorSheet(
+            draft = draft,
+            onDismiss = viewModel::dismissNoteDraft,
+            onSave = { body ->
+                viewModel.saveNoteDraft(body)
+                viewModel.dismissNoteDraft()
+            },
+            onDelete = viewModel::deleteNoteDraft,
+            onToggleTag = viewModel::toggleNoteDraftTag,
+            onCreateTag = viewModel::createNoteDraftTag
         )
     }
     if (relatedOpen) {
@@ -415,12 +504,16 @@ fun ReaderScreen(
 @Composable
 private fun VerseActionSheet(
     isBookmarked: Boolean,
+    hasNote: Boolean,
+    isHighlighted: Boolean,
     onDismiss: () -> Unit,
     onRead: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onToggleBookmark: () -> Unit,
-    onRelated: () -> Unit = {}
+    onRelated: () -> Unit = {},
+    onNote: () -> Unit = {},
+    onHighlight: () -> Unit = {}
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -461,6 +554,23 @@ private fun VerseActionSheet(
                 label = stringResource(R.string.reader_related_verses),
                 tag = "reader.action_related",
                 onClick = onRelated
+            )
+            // S1-12: the note editor opens for this verse; the label reflects
+            // whether a note already exists.
+            SheetAction(
+                label = stringResource(
+                    if (hasNote) R.string.reader_edit_note else R.string.reader_add_note
+                ),
+                tag = "reader.action_note",
+                onClick = onNote
+            )
+            // The highlight palette sheet handles create/recolour/remove.
+            SheetAction(
+                label = stringResource(
+                    if (isHighlighted) R.string.reader_change_highlight else R.string.reader_highlight
+                ),
+                tag = "reader.action_highlight",
+                onClick = onHighlight
             )
         }
     }

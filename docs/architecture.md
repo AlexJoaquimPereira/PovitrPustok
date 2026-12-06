@@ -152,6 +152,33 @@ renumbered corpus and a wiped-and-restored database both accept the file.
 * `AnnotationRepositoryImpl` soft-deletes (tombstones) notes, highlights and
   tags; active queries filter `deletedAt IS NULL`.
 
+### Verse notes and highlights UI (S1-12)
+
+The Reader consumes the annotation store through chapter-scoped flows (same
+discipline as the bookmark ids: row ids are presentation state, the anchor is
+identity):
+
+* The verse action sheet gains **Add/Edit note** (the label reflects the
+  persisted row) and **Highlight** (opens a palette sheet of four swatches
+  matching `ScripturePalette.highlight`'s stable indexes, plus a remove entry
+  when the verse is highlighted). Every swatch is a 48 dp target with a
+  localized content description.
+* The verse row surfaces a highlight as its background — precedence
+  target > selected > highlight > bookmarked, the hues chosen in families the
+  three blue/warm state surfaces cannot be confused with — and a small gutter
+  dot for a note. `verseStateDescription` announces "Highlighted" and
+  "Has note".
+* The note editor sheet owns the body field and the tag row. Tags join the
+  persisted note row, so the tag row is hidden until the note is saved once;
+  saving closes the editor (and does not re-load the draft, which would
+  re-open it), deleting clears the draft first and emits a destructive event
+  whose snackbar action re-saves the exact body on the same anchor.
+* The **Notes** screen (route `notes`, entered from the More hub) lists every
+  active note with its active tags, filtered by a tag chip and searched by
+  body/tag, one `@Relation`-junction query, no N+1. Row deletion offers Undo
+  (a re-save of the exact body); an empty list offers browsing books.
+* The About landing's data warning now names notes and highlights.
+
 ## Stable verse anchors
 
 Corpus row ids (`chapters.id`, `verses.id`) change when the assets are

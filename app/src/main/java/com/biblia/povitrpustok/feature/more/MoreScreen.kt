@@ -56,6 +56,7 @@ import com.biblia.povitrpustok.ui.theme.ReadingColumnMaxWidth
 fun MoreScreen(
     onOpenSearch: () -> Unit,
     onOpenBookmarks: () -> Unit,
+    onOpenNotes: () -> Unit,
     onOpenDailyReading: () -> Unit,
     onOpenReference: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -113,6 +114,13 @@ fun MoreScreen(
                         subtitle = stringResource(R.string.home_subtitle_bookmarks),
                         onClick = onOpenBookmarks,
                         tag = "more.bookmarks"
+                    )
+                    AboutRowDivider()
+                    AboutEntryRow(
+                        title = stringResource(R.string.home_notes),
+                        subtitle = stringResource(R.string.home_subtitle_notes),
+                        onClick = onOpenNotes,
+                        tag = "more.notes"
                     )
                     AboutRowDivider()
                     AboutEntryRow(

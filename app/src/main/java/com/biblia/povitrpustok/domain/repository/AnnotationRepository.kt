@@ -2,9 +2,11 @@ package com.biblia.povitrpustok.domain.repository
 
 import com.biblia.povitrpustok.domain.model.Highlight
 import com.biblia.povitrpustok.domain.model.Note
+import com.biblia.povitrpustok.domain.model.NoteWithTags
 import com.biblia.povitrpustok.domain.model.Tag
 import com.biblia.povitrpustok.domain.model.VerseAnchor
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * User annotations repository (S1-11): verse notes, highlights and tags.
@@ -20,6 +22,12 @@ interface AnnotationRepository {
 
     /** Notes within one chapter position — the chapter-scoped Reader query. */
     fun observeNotesForChapter(bookId: String, chapterPosition: Int): Flow<List<Note>>
+
+    /**
+     * Active notes with their active tags (S1-12): the Notes screen lists,
+     * filters and searches this shape with one query, no N+1.
+     */
+    fun observeNotesWithTags(): Flow<List<NoteWithTags>>
 
     /** The active note at the exact anchor, or null. */
     suspend fun noteFor(anchor: VerseAnchor): Note?
@@ -66,4 +74,50 @@ interface AnnotationRepository {
     suspend fun attachTag(noteId: String, tagId: String)
 
     suspend fun detachTag(noteId: String, tagId: String)
+
+    companion object {
+        /**
+         * A repository backed by nothing: notes/highlights/tags resolve to
+         * empty and writes are no-ops. ViewModels take it as a constructor
+         * default so callers without the feature (or test fakes) need no
+         * extra wiring; production binds the real implementation in the DI
+         * module.
+         */
+        val NONE: AnnotationRepository = object : AnnotationRepository {
+            override fun observeNotes(): Flow<List<Note>> = emptyFlow()
+            override fun observeNotesForChapter(bookId: String, chapterPosition: Int): Flow<List<Note>> =
+                emptyFlow()
+
+            override fun observeNotesWithTags(): Flow<List<NoteWithTags>> = emptyFlow()
+
+            override suspend fun noteFor(anchor: VerseAnchor): Note? = null
+            override suspend fun saveNote(
+                anchor: VerseAnchor,
+                chapterNumber: Int,
+                body: String
+            ): Note = throw UnsupportedOperationException("no annotation store is bound")
+
+            override suspend fun deleteNote(anchor: VerseAnchor) = Unit
+            override fun observeHighlights(): Flow<List<Highlight>> = emptyFlow()
+            override fun observeHighlightsForChapter(
+                bookId: String,
+                chapterPosition: Int
+            ): Flow<List<Highlight>> = emptyFlow()
+
+            override suspend fun highlightFor(anchor: VerseAnchor): Highlight? = null
+            override suspend fun setHighlight(
+                anchor: VerseAnchor,
+                chapterNumber: Int,
+                color: Int
+            ): Highlight = throw UnsupportedOperationException("no annotation store is bound")
+
+            override suspend fun removeHighlight(anchor: VerseAnchor) = Unit
+            override fun observeTags(): Flow<List<Tag>> = emptyFlow()
+            override suspend fun createTag(name: String): Tag? = null
+            override suspend fun deleteTag(id: String) = Unit
+            override suspend fun tagsForNote(noteId: String): List<Tag> = emptyList()
+            override suspend fun attachTag(noteId: String, tagId: String) = Unit
+            override suspend fun detachTag(noteId: String, tagId: String) = Unit
+        }
+    }
 }

@@ -27,6 +27,7 @@ import com.biblia.povitrpustok.feature.books.BookChaptersScreen
 import com.biblia.povitrpustok.feature.books.BookIntroductionScreen
 import com.biblia.povitrpustok.feature.books.BooksScreen
 import com.biblia.povitrpustok.feature.bookmarks.BookmarksScreen
+import com.biblia.povitrpustok.feature.notes.NotesScreen
 import com.biblia.povitrpustok.feature.dailyreading.DailyReadingScreen
 import com.biblia.povitrpustok.feature.more.MoreScreen
 import com.biblia.povitrpustok.feature.reader.ReaderScreen
@@ -93,6 +94,7 @@ fun PovitrPustokNavHost(
             MoreScreen(
                 onOpenSearch = { navController.navigate(AppDestination.search()) },
                 onOpenBookmarks = { navController.navigate(AppDestination.BOOKMARKS) },
+                onOpenNotes = { navController.navigate(AppDestination.NOTES) },
                 onOpenDailyReading = { navController.navigate(AppDestination.DAILY_READING) },
                 onOpenReference = { navController.navigate(AppDestination.REFERENCE_ENTRY) },
                 onOpenSettings = { navController.navigate(AppDestination.SETTINGS) }
@@ -139,6 +141,33 @@ fun PovitrPustokNavHost(
                     // taps cannot pile up destinations (F-16).
                     navController.navigate(AppDestination.BOOKS) {
                         popUpTo(AppDestination.BOOKMARKS) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(AppDestination.NOTES) {
+            NotesScreen(
+                onOpenNote = { destination ->
+                    navController.navigate(
+                        AppDestination.reader(
+                            destination.bookId,
+                            destination.chapterPosition,
+                            destination.verseId,
+                            destination.verseStart,
+                            destination.verseEnd,
+                            destination.passages,
+                            destination.targetVerseNumber
+                        )
+                    )
+                },
+                onBack = { navController.popBackStack() },
+                onOpenBooks = {
+                    // Same replace-not-stack rule as the Bookmarks empty
+                    // state (F-16).
+                    navController.navigate(AppDestination.BOOKS) {
+                        popUpTo(AppDestination.NOTES) { inclusive = true }
                         launchSingleTop = true
                     }
                 }

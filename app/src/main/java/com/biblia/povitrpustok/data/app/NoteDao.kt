@@ -1,10 +1,33 @@
 package com.biblia.povitrpustok.data.app
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
+import androidx.room.Junction
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Relation
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
+
+/**
+ * Active note with its joined tags (S1-12 list/filter projection). The
+ * junction may attach tombstoned tags — the repository filters them so the
+ * domain shape stays active-only.
+ */
+data class NoteWithTags(
+    @Embedded val note: NoteEntity,
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "id",
+        associateBy = Junction(
+            value = NoteTagEntity::class,
+            parentColumn = "noteId",
+            entityColumn = "tagId"
+        )
+    )
+    val tags: List<TagEntity>
+)
 
 /**
  * Verse-note queries (S1-11).
@@ -103,6 +126,18 @@ interface NoteDao {
     /** Export reads every row, tombstones included (S1-13 merge input). */
     @Query("SELECT * FROM notes ORDER BY createdAt ASC, id ASC")
     suspend fun getAllForExport(): List<NoteEntity>
+
+    /**
+     * Active notes with their tags in one query (S1-12 list/filter; no N+1).
+     * The junction may attach tombstoned tags — the repository filters them
+     * so the domain shape stays active-only.
+     */
+    @Transaction
+    @Query(
+        "SELECT * FROM notes WHERE deletedAt IS NULL " +
+            "ORDER BY updatedAt DESC, id DESC"
+    )
+    fun observeActiveWithTags(): Flow<List<NoteWithTags>>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAllForImport(entities: List<NoteEntity>)

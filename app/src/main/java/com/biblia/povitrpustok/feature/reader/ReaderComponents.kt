@@ -174,6 +174,9 @@ fun VerseBlock(
     isTarget: Boolean = false,
     isBookmarked: Boolean = false,
     isSelected: Boolean = false,
+    /** Persisted highlight palette index (S1-12); null when not highlighted. */
+    highlightIndex: Int? = null,
+    hasNote: Boolean = false,
     onSelect: (() -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
     onBookmarkAction: (() -> Unit)? = null,
@@ -184,15 +187,25 @@ fun VerseBlock(
     val gutterWidth = with(LocalDensity.current) { (VerseGutterWidth.value * fontScale).dp }
     val background by animateColorAsState(
         targetValue = when {
+            // A highlight outranks the bookmark surface: it is the more
+            // specific user data, in a hue family that cannot be confused
+            // with the blue selection/target or the warm bookmarked cream.
             isTarget -> palette.target
             isSelected -> palette.selection
+            highlightIndex != null -> palette.highlight(highlightIndex) ?: Color.Transparent
             isBookmarked -> palette.bookmarked
             else -> Color.Transparent
         },
         animationSpec = tween(STATE_COLOR_MS),
         label = "verse-state-color"
     )
-    val stateDescription = verseStateDescription(isTarget, isSelected, isBookmarked)
+    val stateDescription = verseStateDescription(
+        isTarget = isTarget,
+        isSelected = isSelected,
+        isBookmarked = isBookmarked,
+        highlightIndex = highlightIndex,
+        hasNote = hasNote
+    )
     val bookmarkActionLabel = stringResource(
         if (isBookmarked) R.string.reader_remove_bookmark else R.string.reader_add_bookmark
     )
@@ -258,6 +271,19 @@ fun VerseBlock(
                         cornerRadius = CornerRadius(tabWidth / 2f)
                     )
                 }
+                if (hasNote) {
+                    // A note is invisible on the surface (unlike a highlight
+                    // colour), so the gutter carries a small round marker.
+                    val marker = NOTE_MARKER_SIZE.toPx()
+                    drawCircle(
+                        color = palette.gutterAccent,
+                        radius = marker / 2f,
+                        center = Offset(
+                            size.width - BOOKMARK_TAB_INSET.toPx() - BOOKMARK_TAB_WIDTH.toPx() / 2f,
+                            (BOOKMARK_TAB_INSET.toPx() + BOOKMARK_TAB_HEIGHT.toPx()) + marker
+                        )
+                    )
+                }
             }
             .padding(start = 4.dp, top = 2.dp, end = 10.dp, bottom = 2.dp)
     ) {
@@ -290,20 +316,24 @@ fun VerseBlock(
 }
 
 /**
- * Spoken state of one verse row, e.g. "Target verse. Selected. Bookmarked."
- * Returns null when the verse carries no state, so a plain verse keeps the
- * default accessibility description. F-06.
+ * Spoken state of one verse row, e.g. "Target verse. Selected. Highlighted.
+ * Has note." Returns null when the verse carries no state, so a plain verse
+ * keeps the default accessibility description. F-06.
  */
 @Composable
 private fun verseStateDescription(
     isTarget: Boolean,
     isSelected: Boolean,
-    isBookmarked: Boolean
+    isBookmarked: Boolean,
+    highlightIndex: Int?,
+    hasNote: Boolean
 ): String? {
     val labels = buildList {
         if (isTarget) add(stringResource(R.string.reader_verse_state_target))
         if (isSelected) add(stringResource(R.string.reader_verse_state_selected))
+        if (highlightIndex != null) add(stringResource(R.string.reader_verse_state_highlighted))
         if (isBookmarked) add(stringResource(R.string.reader_verse_state_bookmarked))
+        if (hasNote) add(stringResource(R.string.reader_verse_state_note))
     }
     if (labels.isEmpty()) return null
     // Sentence punctuation is not localized separately; keep the spoken
@@ -506,6 +536,8 @@ fun ReaderContent(
                     isTarget = item.verse.id == state.highlightedVerseId,
                     isBookmarked = state.bookmarkedVerseIds.contains(item.verse.id),
                     isSelected = item.verse.id == state.selectedVerseId,
+                    highlightIndex = state.highlightedVerseColors[item.verse.id],
+                    hasNote = state.notedVerseIds.contains(item.verse.id),
                     onSelect = { onVerseSelected(item.verse.id) },
                     onLongPress = { onVerseLongPress(item.verse.id) },
                     onBookmarkAction = { onVerseBookmarkAction(item.verse.id) },
@@ -565,6 +597,9 @@ private val GUTTER_ACCENT_WIDTH = 2.dp
 private val BOOKMARK_TAB_WIDTH = 4.dp
 private val BOOKMARK_TAB_HEIGHT = 18.dp
 private val BOOKMARK_TAB_INSET = 2.dp
+
+/** S1-12 note marker dot below the bookmark tab (decorative; announced via stateDescription). */
+private val NOTE_MARKER_SIZE = 6.dp
 
 /** Highlight duration for a targeted verse (Phase 8, modest and local). */
 private const val HIGHLIGHT_DURATION_MILLIS = 2_000L

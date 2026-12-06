@@ -51,6 +51,9 @@ object AppDestination {
 
     const val BOOKMARKS = "bookmarks"
 
+    /** Notes: verse notes with their tags (S1-12). */
+    const val NOTES = "notes"
+
     /** Settings: reading controls, entered from Home and the Reader. */
     const val SETTINGS = "settings"
 

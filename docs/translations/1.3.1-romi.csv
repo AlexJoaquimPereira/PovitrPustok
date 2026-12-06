@@ -82,7 +82,7 @@ about_version_value,keep English,Version %1$s,,
 about_version_unknown,translate,Version unknown,Version vollokhunk zalem na,
 about_independent_note,translate,"This app is an independent, unofficial publication. It is not produced or endorsed by the Diocesan Centre for Biblical Apostolate.","Ho app ek svotrontr, onodikari rochna. Hem Dhormprantik Povitr Pustokachea Vavracho Kendran rochlolem na va tenko dil'lo na. ",Legal/proper name; review before translating.
 about_privacy_note,translate,"No accounts, no analytics, no telemetry. Daily Reading sends only the date it is asking for.","Ho app khatim rochna, va vishleshana dhaddna, va telemetry dhaddna. Dispottim Vachpam pasot fokot magta ti tarikham dhaddta.",Legal/proper name; review before translating.
-about_data_warning,keep English,"Bookmarks and your reading position are stored only on this device. Installing an older version of the app erases them — export first if the app offers an export.",,F1-08 downgrade policy (decided 2026-12-06, post-1.4.0): destructive downgrade stays, warned here; keep English pending the developer's manual Romi pass. Extend the wording to include notes when S1-11 ships them.
+about_data_warning,keep English,"Bookmarks, notes, highlights and your reading position are stored only on this device. Installing an older version of the app erases them — export first if the app offers an export.",,F1-08 downgrade policy (decided 2026-12-06, post-1.4.0): destructive downgrade stays, warned here; keep English pending the developer's manual Romi pass. Extend the wording to include notes when S1-11 ships them.
 about_source_title,translate,Source edition,Strotracho avrutti,
 about_source_subtitle,translate,The Konkani Bible text and its rights holder,Hea Konkani Povitr Pustokachea hok'kancho odhikari,
 about_source_centre,keep English,Dhormprantik Povitr Pustokachea Vavracho Kendr,,Legal/proper name; review before translating.
@@ -201,13 +201,48 @@ about_xrefs_source_label,keep English,Project page,,1.4 xrefs disclosure; keep E
 about_xrefs_data_label,keep English,Data download,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
 about_xrefs_data_meta,keep English,CC BY 4.0 · source date 2026-11-30,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
 about_xrefs_note,keep English,"Votes rank the links, they do not prove them: a reference with few votes may still be loose. Treat the list as a study aid, not a commentary.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_verses,keep English,"Related verses",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_title,keep English,"Related verses",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_loading,keep English,"Loading cross-references…",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_empty,keep English,"No cross-references for this verse.",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_filter_all,keep English,"All",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_filter_cross,keep English,"NT ↔ OT",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_filter_empty,keep English,"No cross-testament references for this verse.",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_votes,keep English,"%1$d votes",,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_parallel_title,keep English,"Parallel passages",,1.4 parallel passages; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_parallel_empty,keep English,"No parallel passages for this section.",,1.4 parallel passages; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_verses,keep English,Related verses,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_title,keep English,Related verses,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_loading,keep English,Loading cross-references…,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_empty,keep English,No cross-references for this verse.,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_filter_all,keep English,All,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_filter_cross,keep English,NT ↔ OT,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_filter_empty,keep English,No cross-testament references for this verse.,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_votes,keep English,%1$d votes,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_parallel_title,keep English,Parallel passages,,1.4 parallel passages; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_parallel_empty,keep English,No parallel passages for this section.,,1.4 parallel passages; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_add_note,keep English,Add note,,S1-12 reader note/highlight UI; keep English pending the developer's manual Romi pass (do not machine-translate).
+reader_edit_note,keep English,Edit note,,S1-12; same lane.
+reader_note_hint,keep English,Write a note about this verse…,,S1-12; same lane.
+reader_note_save,keep English,Save note,,S1-12; same lane.
+reader_note_delete,keep English,Delete note,,S1-12; same lane.
+reader_note_tags,keep English,Tags,,S1-12; same lane.
+reader_note_tags_empty,keep English,No tags yet — add one below.,,S1-12; same lane.
+reader_note_new_tag_hint,keep English,New tag name,,S1-12; same lane.
+reader_note_add_tag,keep English,Add,,S1-12; same lane.
+reader_note_saved,keep English,%1$s %2$d:%3$d — note saved,,S1-12; placeholders are reference parts.
+reader_note_deleted,keep English,%1$s %2$d:%3$d — note deleted,,S1-12; placeholders are reference parts.
+reader_highlight,keep English,Highlight,,S1-12; same lane.
+reader_change_highlight,keep English,Change highlight,,S1-12; same lane.
+reader_highlight_title,keep English,Highlight,,S1-12; sheet title.
+reader_remove_highlight,keep English,Remove highlight,,"S1-12; destructive, has Undo."
+reader_highlight_purple,keep English,Purple highlight,,S1-12; content description.
+reader_highlight_pink,keep English,Pink highlight,,S1-12; content description.
+reader_highlight_green,keep English,Green highlight,,S1-12; content description.
+reader_highlight_orange,keep English,Orange highlight,,S1-12; content description.
+reader_highlight_removed,keep English,%1$s %2$d:%3$d — highlight removed,,S1-12; placeholders are reference parts.
+reader_undo,keep English,Undo,,S1-12 generic snackbar action.
+reader_verse_state_highlighted,keep English,Highlighted,,S1-12 TalkBack state.
+reader_verse_state_note,keep English,Has note,,S1-12 TalkBack state.
+notes_title,keep English,Notes,,S1-12 Notes screen.
+notes_empty,keep English,No notes yet,,S1-12.
+notes_empty_body,keep English,Long-press a verse while reading and choose Add note.,,S1-12.
+notes_browse_books,keep English,Browse books,,S1-12; empty-state action.
+notes_remove,keep English,Delete note,,S1-12; row delete content description.
+notes_deleted,keep English,%1$s %2$d:%3$d — note deleted,,S1-12; placeholders are reference parts.
+notes_undo,keep English,Undo,,S1-12 snackbar action.
+notes_search_hint,keep English,Search notes and tags,,S1-12.
+notes_filter_all,keep English,All,,S1-12 filter chip.
+notes_empty_filtered,keep English,No notes match this filter.,,S1-12.
+home_notes,keep English,Notes,,S1-12 More hub row title.
+home_subtitle_notes,keep English,your verse notes,,S1-12 More hub row subtitle.

@@ -25,4 +25,15 @@ data class Note(
     val chapterPosition: Int get() = anchor.chapterPosition
     val verseStart: Int get() = anchor.verseStart
     val verseEnd: Int get() = anchor.verseEnd
+
+    /**
+     * Reader navigation destination (mirrors [Bookmark.toReaderDestination]):
+     * open the full chapter at the noted verse.
+     */
+    fun toReaderDestination(): ReaderDestination =
+        ReaderDestination(
+            bookId = anchor.bookId,
+            chapterPosition = anchor.chapterPosition,
+            targetVerseNumber = anchor.verseStart
+        )
 }

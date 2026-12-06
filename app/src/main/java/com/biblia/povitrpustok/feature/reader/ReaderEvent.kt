@@ -21,4 +21,42 @@ sealed interface ReaderEvent {
         /** Resolved name at toggle time, so a queued confirmation cannot be relabelled by later navigation. */
         val bookName: String
     ) : ReaderEvent
+
+    /**
+     * A note was saved (created or edited, S1-12). Pure confirmation — the
+     * visible editor already showed the body, so no undo is offered.
+     */
+    data class NoteSaved(
+        val chapterNumber: Int,
+        val verseNumber: Int,
+        val bookName: String
+    ) : ReaderEvent
+
+    /**
+     * A note was deleted (S1-12). Destructive: the snackbar's action
+     * re-saves [body] through [com.biblia.povitrpustok.feature.reader.
+     * ReaderViewModel.undoNoteDelete], which is why the [anchor] and the
+     * body travel in the event rather than being re-read from the (now
+     * tombstoned) row.
+     */
+    data class NoteDeleted(
+        val anchor: VerseAnchor,
+        val chapterNumber: Int,
+        val verseNumber: Int,
+        val body: String,
+        val bookName: String
+    ) : ReaderEvent
+
+    /**
+     * A highlight was removed (S1-12). Destructive: [previousColor] lets
+     * the snackbar's action re-set exactly the colour that was there, on
+     * the same [anchor].
+     */
+    data class HighlightRemoved(
+        val anchor: VerseAnchor,
+        val chapterNumber: Int,
+        val verseNumber: Int,
+        val previousColor: Int,
+        val bookName: String
+    ) : ReaderEvent
 }

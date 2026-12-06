@@ -2,6 +2,7 @@ package com.biblia.povitrpustok.data.app
 
 import com.biblia.povitrpustok.domain.model.Highlight
 import com.biblia.povitrpustok.domain.model.Note
+import com.biblia.povitrpustok.domain.model.NoteWithTags
 import com.biblia.povitrpustok.domain.model.Tag
 import com.biblia.povitrpustok.domain.model.VerseAnchor
 import com.biblia.povitrpustok.domain.repository.AnnotationRepository
@@ -18,6 +19,10 @@ import kotlinx.coroutines.withContext
  * entities are mapped to domain models here and never exposed further;
  * database work runs off the main thread. Deletes are tombstones — the
  * rows stay so the export/merge format (S1-13) can reconcile imports.
+ * Would-be join edits on a note without a persisted row are rejected —
+ * the UI hides the tag row until the note is saved once (tags join
+ * notes, never bare verses). Ghost ids surface as
+ * IllegalArgumentException, not raw foreign-key exceptions.
  */
 @Singleton
 class AnnotationRepositoryImpl @Inject constructor(
@@ -30,6 +35,16 @@ class AnnotationRepositoryImpl @Inject constructor(
 
     override fun observeNotes(): Flow<List<Note>> =
         noteDao.observeActive().map { entities -> entities.map { it.toDomain() } }
+
+    override fun observeNotesWithTags(): Flow<List<NoteWithTags>> =
+        noteDao.observeActiveWithTags().map { rows ->
+            rows.map { row ->
+                NoteWithTags(
+                    note = row.note.toDomain(),
+                    tags = row.tags.filter { it.deletedAt == null }.map { it.toDomain() }
+                )
+            }
+        }
 
     override fun observeNotesForChapter(
         bookId: String,
