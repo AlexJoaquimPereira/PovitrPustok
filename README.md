@@ -10,7 +10,7 @@ the app never re-imports, rewrites or "fixes" it.
 | | |
 |---|---|
 | **Application ID / namespace** | `com.biblia.povitrpustok` |
-| **Version** | 1.3.1 (versionCode 12) |
+| **Version** | 1.4.0 (versionCode 13) |
 | **Min SDK** | 30 (Android 11) — FTS5 is used when the device SQLite provides it; a scan fallback covers builds that omit it |
 | **Compile SDK / Target SDK** | 36 / 36 |
 | **Language / UI** | Kotlin 2.2.10 · Jetpack Compose · Material 3 |
@@ -173,8 +173,10 @@ and scope rules live in `docs/translations/`; the generator is
 `tools/translations/generate_romi_strings.py`; the locale is `b+kok+Latn`, with English
 fallback for any key without a Romi value. Settings > **APP LANGUAGE** switches between English and
 Konkani (Romi) without leaving the app; Android's per-app language screen remains a second entry
-point. The **BIBLE TRANSLATION** control and the two English-edition About pages were added after
-1.3.1 and therefore render the English fallback until the worksheet gains Romi cells for them.
+point. The **BIBLE TRANSLATION** control, the two English-edition About pages and the
+reader/study features of 1.4 are covered by the Romi translation; the 24 cross-reference,
+parallel-passage and cross-reference-disclosure strings added in 1.4 still render the English
+fallback until the worksheet gains Romi cells for them (keep-English, pending the manual pass).
 
 ---
 
