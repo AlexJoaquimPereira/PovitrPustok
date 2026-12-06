@@ -52,4 +52,35 @@ interface BookmarkDao {
         startOffset: Int,
         endOffset: Int
     ): Boolean
+
+    /** Export reads every row (S1-13 merge input). */
+    @Query("SELECT * FROM bookmarks ORDER BY createdAt ASC, id ASC")
+    suspend fun getAllForExport(): List<BookmarkEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllForImport(entities: List<BookmarkEntity>)
+
+    /** Import merge step: a newer export row wins over an older local row. */
+    @Query(
+        "UPDATE bookmarks SET " +
+            "bookId = :bookId, chapterPosition = :chapterPosition, " +
+            "verseStart = :verseStart, verseEnd = :verseEnd, " +
+            "startOffset = :startOffset, endOffset = :endOffset, " +
+            "chapterNumber = :chapterNumber, " +
+            "createdAt = :createdAt, updatedAt = :updatedAt, deletedAt = :deletedAt " +
+            "WHERE id = :id AND updatedAt < :updatedAt"
+    )
+    suspend fun importUpdate(
+        id: String,
+        bookId: String,
+        chapterPosition: Int,
+        verseStart: Int,
+        verseEnd: Int,
+        startOffset: Int,
+        endOffset: Int,
+        chapterNumber: Int,
+        createdAt: Long,
+        updatedAt: Long,
+        deletedAt: Long?
+    ): Int
 }

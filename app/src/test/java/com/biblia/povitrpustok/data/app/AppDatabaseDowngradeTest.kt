@@ -23,18 +23,18 @@ import org.robolectric.RobolectricTestRunner
  * table and recreates the current schema instead of crashing. This test pins
  * that behaviour so a future policy change cannot land silently.
  *
- * Why not `MigrationTestHelper` alone: the helper can only create a database
- * at a version with an exported schema, and the highest exported version is
- * the current one (v3). It cannot fabricate a v4 database. The reliable way
- * to exercise Room's real downgrade path is therefore to create a valid v3
- * database through the helper and then bump `PRAGMA user_version` to 4,
- * which is exactly what a newer app build would have left on disk. Room's
- * production builder — not a test-local copy — then opens the file.
+ * Why not `MigrationTestHelper` alone: the helper can create a database at
+ * any exported version (currently up to v4), but it cannot fabricate a
+ * version beyond the exported schemas. The reliable way to exercise Room's
+ * real downgrade path is therefore to create a valid v4 database through
+ * the helper and then bump `PRAGMA user_version` to 5, which is exactly
+ * what a newer app build would have left on disk. Room's production
+ * builder — not a test-local copy — then opens the file.
  *
  * Data-loss boundary: this database contains only app state (bookmarks,
- * reading state, liturgical cache). The Bible corpus lives in separate,
- * immutable read-only databases and is never touched. A destructive
- * downgrade therefore loses user bookmarks/reading position — that is the
+ * reading state, liturgical cache, notes, highlights, tags). The Bible
+ * corpus lives in separate, immutable read-only databases and is never
+ * touched. A destructive downgrade therefore loses all of it — that is the
  * F1-08 policy the owner decided on 2026-12-06 (option A + export-first):
  * the loss is handled outside the migration, which cannot run code before
  * the OS applies a downgrade, with a user-visible warning on the About
@@ -62,7 +62,7 @@ class AppDatabaseDowngradeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         context.deleteDatabase(AppDatabase.DATABASE_NAME)
 
-        helper.createDatabase(AppDatabase.DATABASE_NAME, 3).apply {
+        helper.createDatabase(AppDatabase.DATABASE_NAME, 4).apply {
             execSQL(
                 "INSERT INTO bookmarks " +
                     "(id,bookId,chapterPosition,verseStart,verseEnd,startOffset,endOffset," +
@@ -70,18 +70,24 @@ class AppDatabaseDowngradeTest {
                     "VALUES ('${UUID.randomUUID()}', 'jakob', 1, 5, 5, 0, 0, 1, 1000, 1000, NULL)"
             )
             execSQL(
+                "INSERT INTO notes " +
+                    "(id,bookId,chapterPosition,verseStart,verseEnd,startOffset,endOffset," +
+                    "chapterNumber,body,createdAt,updatedAt,deletedAt) " +
+                    "VALUES ('${UUID.randomUUID()}', 'jakob', 1, 5, 5, 0, 0, 1, 'note body', 1000, 1000, NULL)"
+            )
+            execSQL(
                 "INSERT INTO reading_state (id,bookId,chapterPosition,updatedAt) " +
                     "VALUES (1,'jakob',3,1000)"
             )
-            // Simulate a future build having upgraded the same file to v4.
-            execSQL("PRAGMA user_version = 4")
+            // Simulate a future build having upgraded the same file to v5.
+            execSQL("PRAGMA user_version = 5")
             close()
         }
 
         val roomDatabase = AppDatabase.create(context)
         try {
             val database = roomDatabase.openHelper.writableDatabase
-            assertEquals("Room must recreate the current schema", 3, database.version)
+            assertEquals("Room must recreate the current schema", 4, database.version)
             assertEquals(
                 "downgrade is destructive by policy: bookmarks are dropped",
                 0,
@@ -93,6 +99,11 @@ class AppDatabaseDowngradeTest {
                 scalar(database, "SELECT count(*) FROM reading_state")
             )
             assertEquals(0, scalar(database, "SELECT count(*) FROM liturgical_day_cache"))
+            assertEquals(
+                "notes are dropped as well",
+                0,
+                scalar(database, "SELECT count(*) FROM notes")
+            )
 
             // The recreated schema must be usable, not merely present.
             val id = runBlocking {

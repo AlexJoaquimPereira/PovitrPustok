@@ -19,15 +19,25 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * a stable [com.biblia.povitrpustok.domain.model.VerseAnchor], an app-owned
  * UUID, and updated/deleted timestamps via [MIGRATION_2_3]. Both migrations
  * preserve existing user rows.
+ *
+ * Version 4 (S1-11) adds the user-annotation tables — `notes`, `highlights`,
+ * `tags` and the `note_tags` join — all keyed by the stable
+ * [com.biblia.povitrpustok.domain.model.VerseAnchor] (or an app-owned UUID for
+ * tags) with tombstone timestamps for the export/merge format (S1-13).
+ * [MIGRATION_3_4] creates them empty; no existing data is rewritten.
  */
 @Database(
     entities = [
         BookmarkEntity::class,
         ReadingStateEntity::class,
         LiturgicalDayCacheEntity::class,
-        LiturgicalReadingEntity::class
+        LiturgicalReadingEntity::class,
+        NoteEntity::class,
+        HighlightEntity::class,
+        TagEntity::class,
+        NoteTagEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -37,6 +47,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun readingStateDao(): ReadingStateDao
 
     abstract fun liturgicalDayCacheDao(): LiturgicalDayCacheDao
+
+    abstract fun noteDao(): NoteDao
+
+    abstract fun highlightDao(): HighlightDao
+
+    abstract fun tagDao(): TagDao
 
     companion object {
         const val DATABASE_NAME = "povitr_pustok_app.db"
@@ -119,17 +135,97 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Creates the user-annotation tables (S1-11); existing rows untouched. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `notes` (" +
+                        "`id` TEXT NOT NULL, " +
+                        "`bookId` TEXT NOT NULL, " +
+                        "`chapterPosition` INTEGER NOT NULL, " +
+                        "`verseStart` INTEGER NOT NULL, " +
+                        "`verseEnd` INTEGER NOT NULL, " +
+                        "`startOffset` INTEGER NOT NULL, " +
+                        "`endOffset` INTEGER NOT NULL, " +
+                        "`chapterNumber` INTEGER NOT NULL, " +
+                        "`body` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, " +
+                        "`deletedAt` INTEGER, " +
+                        "PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_notes_anchor` " +
+                        "ON `notes` (`bookId`, `chapterPosition`, `verseStart`, " +
+                        "`verseEnd`, `startOffset`, `endOffset`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `highlights` (" +
+                        "`id` TEXT NOT NULL, " +
+                        "`bookId` TEXT NOT NULL, " +
+                        "`chapterPosition` INTEGER NOT NULL, " +
+                        "`verseStart` INTEGER NOT NULL, " +
+                        "`verseEnd` INTEGER NOT NULL, " +
+                        "`startOffset` INTEGER NOT NULL, " +
+                        "`endOffset` INTEGER NOT NULL, " +
+                        "`chapterNumber` INTEGER NOT NULL, " +
+                        "`color` INTEGER NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, " +
+                        "`deletedAt` INTEGER, " +
+                        "PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_highlights_anchor` " +
+                        "ON `highlights` (`bookId`, `chapterPosition`, `verseStart`, " +
+                        "`verseEnd`, `startOffset`, `endOffset`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tags` (" +
+                        "`id` TEXT NOT NULL, " +
+                        "`name` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, " +
+                        "`deletedAt` INTEGER, " +
+                        "PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_tags_name` " +
+                        "ON `tags` (`name`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `note_tags` (" +
+                        "`noteId` TEXT NOT NULL, " +
+                        "`tagId` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`noteId`, `tagId`), " +
+                        "FOREIGN KEY(`noteId`) REFERENCES `notes`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                        "FOREIGN KEY(`tagId`) REFERENCES `tags`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_note_tags_noteId` " +
+                        "ON `note_tags` (`noteId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_note_tags_tagId` " +
+                        "ON `note_tags` (`tagId`)"
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 // Audit P3-8: installing an older build over a newer database
                 // must not crash. Only app state (bookmarks, reading position,
-                // liturgical cache) lives here; the corpus is separate and
-                // immutable, so dropping is safe.
+                // liturgical cache, notes/highlights/tags) lives here; the
+                // corpus is separate and immutable, so dropping is safe.
                 .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                 .build()
     }

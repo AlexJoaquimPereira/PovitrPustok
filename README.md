@@ -417,8 +417,8 @@ poetic line breaks must remain representable.
 
 ### 6.2 Mutable application database (Room)
 
-`AppDatabase` (`povitr_pustok_app.db`, **version 3**, `exportSchema = true`) holds only
-application state and is entirely separate from the Bible assets. Schemas `1.json`–`3.json` are
+`AppDatabase` (`povitr_pustok_app.db`, **version 4**, `exportSchema = true`) holds only
+application state and is entirely separate from the Bible assets. Schemas `1.json`–`4.json` are
 checked in under `app/schemas/`.
 
 | Table | Contents |
@@ -427,6 +427,19 @@ checked in under `app/schemas/`.
 | `reading_state` | Single row: last-read `bookId` + `chapterPosition`, with `updatedAt` |
 | `liturgical_day_cache` | Cached liturgical day, **UNIQUE** on `date` |
 | `liturgical_reading` | Normalised reading rows (type, reference, label, position), FK → day with cascade |
+| `notes` | Stable anchor with a **unique** index (one note per anchor); `body`; tombstone timestamps (v4, S1-11) |
+| `highlights` | Stable anchor with a **unique** index (one per anchor); `color` is a UI-owned palette index; tombstones (v4, S1-11) |
+| `tags` | User-managed labels, `name` **UNIQUE** (duplicates rejected case-insensitively); tombstones (v4, S1-11) |
+| `note_tags` | Note ↔ tag join, composite PK, FKs `CASCADE`; survives note tombstones (v4, S1-11) |
+
+`UserDataExporter` (S1-13 core, shipped export-first per F1-08) writes the versioned
+`povitr-pustok-user-data` JSON document — reading state, bookmarks, notes, highlights, tags
+and the join, tombstones included — and imports it as a newer-wins merge by `updatedAt` in a
+single transaction; an anchor already owned locally under a different UUID keeps the local row
+and is reported as an anchor collision. Rows carry anchors or app-owned UUIDs, never corpus
+row ids, so exports survive a renumbered corpus and a wiped database. Parsing is strict and
+fail-closed: unknown or missing fields are rejected, as are type-wrong values and newer
+format versions.
 
 **Downgrade policy (F1-08, decided 2026-12-06):** installing an older build over a newer
 database drops all tables and starts clean — no code can run before the OS applies a
@@ -439,7 +452,8 @@ pins the production wiring: no crash, all app state dropped, the recreated schem
 `MIGRATION_1_2` adds the two liturgical cache tables without touching bookmarks or reading state.
 `MIGRATION_2_3` rebuilds `bookmarks` with the UUID and anchor columns, creates the unique anchor
 index before copying, and inserts oldest-first with `INSERT OR IGNORE`, so duplicate anchors
-collapse instead of aborting the upgrade. There is **no destructive fallback on upgrade**; the
+collapse instead of aborting the upgrade. `MIGRATION_3_4` (S1-11) creates the notes, highlights,
+tags and join tables empty. There is **no destructive fallback on upgrade**; the
 only destructive path is the explicit downgrade fallback, because only app state lives here. See
 [`docs/architecture.md`](docs/architecture.md).
 

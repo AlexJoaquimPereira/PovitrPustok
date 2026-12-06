@@ -82,11 +82,11 @@ and text-range notes. The current reader still renders whole verses, and the
 speech path still reports the spoken word in the bar; wiring the spoken range
 into the overlay remains a follow-up.
 
-## Room schema v3
+## Room schema v4
 
-`AppDatabase` (`povitr_pustok_app.db`) is version **3** with `exportSchema =
+`AppDatabase` (`povitr_pustok_app.db`) is version **4** with `exportSchema =
 true`. The checked-in schemas are
-`app/schemas/com.biblia.povitrpustok.data.app.AppDatabase/{1,2,3}.json`; the
+`app/schemas/com.biblia.povitrpustok.data.app.AppDatabase/{1,2,3,4}.json`; the
 debug variant carries them as test assets and `MigrationTestHelper` validates
 the real migration path against them.
 
@@ -96,6 +96,10 @@ the real migration path against them.
 | `reading_state` | Single row (id = 1) with `bookId`, `chapterPosition`, `updatedAt` |
 | `liturgical_day_cache` | Cached liturgical day, **UNIQUE** on `date` |
 | `liturgical_reading` | Normalised reading rows (type, reference, label, position), FK → day with cascade |
+| `notes` (v4, S1-11) | App-owned UUID; the same stable anchor with a **unique** index (one note per anchor); display `chapterNumber`; `body`; tombstone timestamps. Verses use 0/0 offsets until text-range selection ships |
+| `highlights` (v4, S1-11) | App-owned UUID; stable anchor with a **unique** index (one highlight per anchor — recolouring updates the row); display `chapterNumber`; `color` is a stable **palette index owned by the UI**, not an ARGB value; tombstone timestamps |
+| `tags` (v4, S1-11) | App-owned UUID; `name` **UNIQUE** (case-insensitive duplicates are rejected by the repository); tombstone timestamps |
+| `note_tags` (v4, S1-11) | Note ↔ tag join; composite PK (`noteId`, `tagId`), both FKs `CASCADE`. Soft deletes do **not** touch the join — the export/merge format reads the full graph; active-note queries filter `deletedAt IS NULL` |
 
 Migrations:
 
@@ -106,23 +110,47 @@ Migrations:
   IGNORE` ordered oldest-first, and therefore collapses duplicate anchors
   instead of aborting the upgrade. `createdAt` is preserved, `updatedAt` starts
   at `createdAt`, `deletedAt` is `NULL`, and offsets start at 0.
+* `MIGRATION_3_4` (S1-11) creates the four annotation tables empty; no existing
+  row is rewritten.
 * There is **no destructive fallback on upgrade**. The only destructive path is
   `fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)`: installing
   an older build over a newer database must not crash, and only app state
-  (bookmarks, reading position, liturgical cache) lives there. The corpus is
-  separate and immutable. **Policy (F1-08, decided 2026-12-06):** the
-  destructive downgrade stays — no code runs before the OS applies it, so
-  preservation there is impossible — and the loss is handled outside the
-  migration: a user-visible warning on the About landing ("export first"),
-  an export-first acceptance rule for the release that introduces notes
-  (S1-11 + minimal S1-13 export), and a pinned production downgrade test
+  (bookmarks, reading position, liturgical cache, notes/highlights/tags) lives
+  there. The corpus is separate and immutable. **Policy (F1-08, decided
+  2026-12-06):** the destructive downgrade stays — no code runs before the OS
+  applies it, so preservation there is impossible — and the loss is handled
+  outside the migration: a user-visible warning on the About landing ("export
+  first"), an export-first acceptance rule for the release that introduces
+  notes (S1-11 + minimal S1-13 export), and a pinned production downgrade test
   (`AppDatabaseDowngradeTest.opening_a_newer_database_drops_app_state_and_recreates_v3`)
   proving the too-new file reopens clean, with app state dropped and the
   recreated schema usable.
 
-`AppDatabaseMigrationTest` covers 1→2, 2→3, duplicate-anchor deduplication, and
-the production builder wiring to v3; `AppDatabaseDowngradeTest` pins the
-documented destructive downgrade.
+`AppDatabaseMigrationTest` covers 1→2, 2→3, 3→4, duplicate-anchor deduplication,
+and the production builder wiring to the current version;
+`AppDatabaseDowngradeTest` pins the documented destructive downgrade (a real
+v4 file bumped to `user_version = 5`).
+
+### User-data export/import (S1-11 core of S1-13)
+
+`UserDataExporter` writes and merges a single versioned JSON document
+(`format = "povitr-pustok-user-data"`, `formatVersion = 1`): reading state,
+bookmarks, notes, highlights, tags and the note↔tag join, tombstones included.
+Rows carry their anchor columns or app-owned UUID — never corpus row ids — so a
+renumbered corpus and a wiped-and-restored database both accept the file.
+
+* Import is a **newer-wins merge** by `updatedAt`, local-only: absent rows
+  insert, present rows update only when the file's row is newer (a tombstone
+  therefore beats an older edit), join rows apply only when both endpoints
+  exist after the merge, and everything runs in one transaction — either the
+  file applies or the database is untouched. An anchor already owned by a
+  local row under a different UUID keeps the local row and reports the
+  discarded import (`anchorCollisions`) rather than merging silently.
+* Parsing is strict and fail-closed (same discipline as the pack manifest):
+  unknown or missing top-level/row fields are rejected, and a newer
+  `formatVersion` is rejected rather than guessed at.
+* `AnnotationRepositoryImpl` soft-deletes (tombstones) notes, highlights and
+  tags; active queries filter `deletedAt IS NULL`.
 
 ## Stable verse anchors
 

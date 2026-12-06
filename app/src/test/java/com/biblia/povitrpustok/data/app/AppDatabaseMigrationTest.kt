@@ -230,7 +230,7 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
-    fun production_builder_applies_all_migrations_to_v3() {
+    fun production_builder_applies_all_migrations() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         context.deleteDatabase(AppDatabase.DATABASE_NAME)
 
@@ -250,13 +250,86 @@ class AppDatabaseMigrationTest {
         val roomDatabase = AppDatabase.create(context)
         try {
             val database = roomDatabase.openHelper.writableDatabase
-            assertEquals("production builder must reach schema v3", 3, database.version)
+            assertEquals("production builder must reach the current schema", 4, database.version)
             assertEquals(1, scalar(database, "SELECT count(*) FROM bookmarks"))
             assertEquals(1, scalar(database, "SELECT count(*) FROM reading_state"))
             assertEquals(0, scalar(database, "SELECT count(*) FROM liturgical_day_cache"))
+            assertEquals(0, scalar(database, "SELECT count(*) FROM notes"))
         } finally {
             roomDatabase.close()
             context.deleteDatabase(AppDatabase.DATABASE_NAME)
+        }
+    }
+
+    @Test
+    fun migration_3_to_4_creates_annotation_tables_and_preserves_v3_rows() {
+        helper.createDatabase(TEST_DB, 3).apply {
+            execSQL(
+                "INSERT INTO bookmarks " +
+                    "(id,bookId,chapterPosition,verseStart,verseEnd,startOffset,endOffset," +
+                    "chapterNumber,createdAt,updatedAt,deletedAt) " +
+                    "VALUES ('11111111-2222-4333-8944-555555555555','jakob',1,5,5,0,0,1,1000,1000,NULL)"
+            )
+            execSQL(
+                "INSERT INTO reading_state (id,bookId,chapterPosition,updatedAt) " +
+                    "VALUES (1,'jakob',3,1)"
+            )
+            close()
+        }
+
+        val database = helper.runMigrationsAndValidate(
+            TEST_DB,
+            4,
+            true,
+            AppDatabase.MIGRATION_3_4
+        )
+        try {
+            val tables = tableNames(database)
+            assertTrue(
+                "the annotation tables must exist after 3→4",
+                tables.containsAll(listOf("notes", "highlights", "tags", "note_tags"))
+            )
+            assertEquals(
+                "existing user rows must survive the 3→4 migration",
+                1,
+                scalar(database, "SELECT count(*) FROM bookmarks")
+            )
+            assertEquals(
+                1,
+                scalar(database, "SELECT count(*) FROM reading_state")
+            )
+            assertEquals("the new tables start empty", 0, scalar(database, "SELECT count(*) FROM notes"))
+            assertEquals(0, scalar(database, "SELECT count(*) FROM highlights"))
+            assertEquals(0, scalar(database, "SELECT count(*) FROM tags"))
+            assertEquals(0, scalar(database, "SELECT count(*) FROM note_tags"))
+
+            // The notes anchor index is unique (one note per anchor), and the
+            // note_tags foreign keys cascade with their endpoints.
+            assertTrue(
+                "the notes anchor index must be unique",
+                database.query("PRAGMA index_list(`notes`)").use { cursor ->
+                    var found = false
+                    while (cursor.moveToNext()) {
+                        val name = cursor.getString(1)
+                        val unique = cursor.getInt(2) == 1
+                        if (name == "index_notes_anchor" && unique) found = true
+                    }
+                    found
+                }
+            )
+            assertTrue(
+                "note_tags must cascade with its endpoints",
+                database.query("PRAGMA foreign_key_list(`note_tags`)").use { cursor ->
+                    var cascades = 0
+                    while (cursor.moveToNext()) {
+                        val onDelete = cursor.getString(6)
+                        if (onDelete == "CASCADE") cascades++
+                    }
+                    cascades == 2
+                }
+            )
+        } finally {
+            database.close()
         }
     }
 

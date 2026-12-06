@@ -6,8 +6,10 @@ import com.biblia.povitrpustok.core.database.AssetXrefDatabaseProvider
 import com.biblia.povitrpustok.core.database.BibleAssetSource
 import com.biblia.povitrpustok.core.database.BibleDatabaseProvider
 import com.biblia.povitrpustok.core.database.XrefDatabaseProvider
+import com.biblia.povitrpustok.data.app.AnnotationRepositoryImpl
 import com.biblia.povitrpustok.data.app.AppDatabase
 import com.biblia.povitrpustok.data.app.BookmarkRepositoryImpl
+import com.biblia.povitrpustok.data.app.UserDataExporter
 import com.biblia.povitrpustok.data.bible.BibleRepositoryImpl
 import com.biblia.povitrpustok.data.bible.BookNameRepositoryImpl
 import com.biblia.povitrpustok.data.bible.BibleSearchRepositoryImpl
@@ -16,6 +18,7 @@ import com.biblia.povitrpustok.data.bible.ScriptureReferenceResolverImpl
 import com.biblia.povitrpustok.data.liturgy.CatholicReadingsApi
 import com.biblia.povitrpustok.data.liturgy.LiturgicalRepositoryImpl
 import com.biblia.povitrpustok.data.xrefs.CrossReferenceRepositoryImpl
+import com.biblia.povitrpustok.domain.repository.AnnotationRepository
 import com.biblia.povitrpustok.domain.repository.BibleRepository
 import com.biblia.povitrpustok.domain.repository.BibleSearchRepository
 import com.biblia.povitrpustok.domain.repository.BookNameRepository
@@ -121,6 +124,18 @@ object DataModule {
     fun provideBookmarkRepository(
         database: AppDatabase
     ): BookmarkRepository = BookmarkRepositoryImpl(database)
+
+    @Provides
+    @Singleton
+    fun provideAnnotationRepository(
+        database: AppDatabase
+    ): AnnotationRepository = AnnotationRepositoryImpl(database)
+
+    @Provides
+    @Singleton
+    fun provideUserDataExporter(
+        database: AppDatabase
+    ): UserDataExporter = UserDataExporter(database)
 
     @Provides
     @Singleton
