@@ -26,8 +26,8 @@ android {
         // search always keeps the normalized scan fallback (see README §7).
         minSdk = 30
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.3.1"
+        versionCode = 13
+        versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
