@@ -26,7 +26,11 @@ import com.biblia.povitrpustok.ui.rememberAppVersionName
  *
  * A short privacy statement closes the page, because it is the question a
  * reader is most likely to have after learning the app talks to a readings
- * service. The landing also opens the Cross-references page: the bundled
+ * service. Above it sits the data warning (F1-08): saved bookmarks and the
+ * reading position are device-local, and installing an older build erases
+ * them — the decided destructive-downgrade policy keeps the warning
+ * user-visible before the data exists to lose. The landing also opens the
+ * Cross-references page: the bundled
  * OpenBible.info dataset and the project-curated deuterocanon annotations,
  * with their own licence and attribution.
  */
@@ -129,6 +133,8 @@ fun AboutScreen(
         Spacer(modifier = Modifier.height(28.dp))
         AboutHairline()
         Spacer(modifier = Modifier.height(16.dp))
+        AboutNote(text = stringResource(R.string.about_data_warning))
+        Spacer(modifier = Modifier.height(12.dp))
         AboutNote(text = stringResource(R.string.about_privacy_note))
     }
 }

@@ -82,6 +82,7 @@ about_version_value,keep English,Version %1$s,,
 about_version_unknown,translate,Version unknown,Version vollokhunk zalem na,
 about_independent_note,translate,"This app is an independent, unofficial publication. It is not produced or endorsed by the Diocesan Centre for Biblical Apostolate.","Ho app ek svotrontr, onodikari rochna. Hem Dhormprantik Povitr Pustokachea Vavracho Kendran rochlolem na va tenko dil'lo na. ",Legal/proper name; review before translating.
 about_privacy_note,translate,"No accounts, no analytics, no telemetry. Daily Reading sends only the date it is asking for.","Ho app khatim rochna, va vishleshana dhaddna, va telemetry dhaddna. Dispottim Vachpam pasot fokot magta ti tarikham dhaddta.",Legal/proper name; review before translating.
+about_data_warning,keep English,"Bookmarks and your reading position are stored only on this device. Installing an older version of the app erases them — export first if the app offers an export.",,F1-08 downgrade policy (decided 2026-12-06, post-1.4.0): destructive downgrade stays, warned here; keep English pending the developer's manual Romi pass. Extend the wording to include notes when S1-11 ships them.
 about_source_title,translate,Source edition,Strotracho avrutti,
 about_source_subtitle,translate,The Konkani Bible text and its rights holder,Hea Konkani Povitr Pustokachea hok'kancho odhikari,
 about_source_centre,keep English,Dhormprantik Povitr Pustokachea Vavracho Kendr,,Legal/proper name; review before translating.

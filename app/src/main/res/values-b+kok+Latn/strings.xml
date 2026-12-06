@@ -197,6 +197,7 @@
     <string name="about_version_unknown">Version vollokhunk zalem na</string>
     <string name="about_independent_note">Ho app ek svotrontr, onodikari rochna. Hem Dhormprantik Povitr Pustokachea Vavracho Kendran rochlolem na va tenko dil\'lo na.</string>
     <string name="about_privacy_note">Ho app khatim rochna, va vishleshana dhaddna, va telemetry dhaddna. Dispottim Vachpam pasot fokot magta ti tarikham dhaddta.</string>
+    <string name="about_data_warning">Bookmarks and your reading position are stored only on this device. Installing an older version of the app erases them — export first if the app offers an export.</string>
     <string name="about_source_title">Strotracho avrutti</string>
     <string name="about_source_subtitle">Hea Konkani Povitr Pustokachea hok\'kancho odhikari</string>
     <string name="about_webc_title">World English Bible</string>

@@ -428,6 +428,14 @@ checked in under `app/schemas/`.
 | `liturgical_day_cache` | Cached liturgical day, **UNIQUE** on `date` |
 | `liturgical_reading` | Normalised reading rows (type, reference, label, position), FK → day with cascade |
 
+**Downgrade policy (F1-08, decided 2026-12-06):** installing an older build over a newer
+database drops all tables and starts clean — no code can run before the OS applies a
+downgrade, so the data cannot be preserved at that moment. Because the loss is real, the
+Settings → About landing carries a user-visible warning ("export first"), the first
+release that ships notes (S1-11) must also ship a minimal export (S1-13's core, export-first),
+and `AppDatabaseDowngradeTest.opening_a_newer_database_drops_app_state_and_recreates_v3`
+pins the production wiring: no crash, all app state dropped, the recreated schema usable.
+
 `MIGRATION_1_2` adds the two liturgical cache tables without touching bookmarks or reading state.
 `MIGRATION_2_3` rebuilds `bookmarks` with the UUID and anchor columns, creates the unique anchor
 index before copying, and inserts oldest-first with `INSERT OR IGNORE`, so duplicate anchors

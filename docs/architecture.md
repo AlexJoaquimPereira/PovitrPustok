@@ -110,10 +110,19 @@ Migrations:
   `fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)`: installing
   an older build over a newer database must not crash, and only app state
   (bookmarks, reading position, liturgical cache) lives there. The corpus is
-  separate and immutable.
+  separate and immutable. **Policy (F1-08, decided 2026-12-06):** the
+  destructive downgrade stays — no code runs before the OS applies it, so
+  preservation there is impossible — and the loss is handled outside the
+  migration: a user-visible warning on the About landing ("export first"),
+  an export-first acceptance rule for the release that introduces notes
+  (S1-11 + minimal S1-13 export), and a pinned production downgrade test
+  (`AppDatabaseDowngradeTest.opening_a_newer_database_drops_app_state_and_recreates_v3`)
+  proving the too-new file reopens clean, with app state dropped and the
+  recreated schema usable.
 
 `AppDatabaseMigrationTest` covers 1→2, 2→3, duplicate-anchor deduplication, and
-the production builder wiring to v3.
+the production builder wiring to v3; `AppDatabaseDowngradeTest` pins the
+documented destructive downgrade.
 
 ## Stable verse anchors
 

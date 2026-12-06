@@ -34,9 +34,13 @@ import org.robolectric.RobolectricTestRunner
  * Data-loss boundary: this database contains only app state (bookmarks,
  * reading state, liturgical cache). The Bible corpus lives in separate,
  * immutable read-only databases and is never touched. A destructive
- * downgrade therefore loses user bookmarks/reading position without a
- * user-visible warning today; F1-08's policy decision (warning vs. explicit
- * migration) remains open and must not be changed without owner approval.
+ * downgrade therefore loses user bookmarks/reading position — that is the
+ * F1-08 policy the owner decided on 2026-12-06 (option A + export-first):
+ * the loss is handled outside the migration, which cannot run code before
+ * the OS applies a downgrade, with a user-visible warning on the About
+ * landing (`about_data_warning`) and an export-first acceptance rule for
+ * the release that ships notes (S1-11). Do not change the fallback without
+ * an owner decision.
  */
 @RunWith(RobolectricTestRunner::class)
 class AppDatabaseDowngradeTest {

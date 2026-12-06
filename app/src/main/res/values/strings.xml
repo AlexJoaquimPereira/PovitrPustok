@@ -209,6 +209,7 @@
     <string name="about_version_unknown">Version unknown</string>
     <string name="about_independent_note">This app is an independent, unofficial publication. It is not produced or endorsed by the Diocesan Centre for Biblical Apostolate.</string>
     <string name="about_privacy_note">No accounts, no analytics, no telemetry. Daily Reading sends only the date it is asking for.</string>
+    <string name="about_data_warning">Bookmarks and your reading position are stored only on this device. Installing an older version of the app erases them — export first if the app offers an export.</string>
     <string name="about_source_title">Source edition</string>
     <string name="about_source_subtitle">The Konkani Bible text and its rights holder</string>
     <string name="about_webc_title">World English Bible</string>

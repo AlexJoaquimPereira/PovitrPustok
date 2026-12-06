@@ -18,6 +18,8 @@
 
 - <What happens when installing over the previous release; note preserved bookmarks/reading state.>
 - Requires Android 11 (API 30) or newer.
+- If this release adds user-data features (notes, highlights, tags), carry the export-first
+  wording: remind readers that downgrading the app erases saved data and to export first.
 
 ## Verification
 

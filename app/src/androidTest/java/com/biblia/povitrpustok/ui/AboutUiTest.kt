@@ -44,6 +44,19 @@ class AboutUiTest {
     }
 
     @Test
+    fun about_landing_warns_that_a_downgrade_erases_saved_data() {
+        openAboutFromSettings()
+
+        // F1-08 (decided 2026-12-06): the destructive downgrade stays, so the
+        // warning must be user-visible BEFORE the data exists to lose — on the
+        // About landing, beside the privacy statement.
+        composeRule.onNodeWithText("Installing an older version of the app erases them", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("export first", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun about_landing_lists_each_disclosure_and_back_returns_to_settings() {
         openAboutFromSettings()
 
