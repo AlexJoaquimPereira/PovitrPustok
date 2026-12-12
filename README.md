@@ -15,7 +15,7 @@ the app never re-imports, rewrites or "fixes" it.
 | **Compile SDK / Target SDK** | 36 / 36 |
 | **Language / UI** | Kotlin 2.2.10 · Jetpack Compose · Material 3 |
 | **Architecture** | Layered: UI → ViewModel → Repository → datasource |
-| **Tests** | 747 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 133 instrumented tests (3 FTS5-only + 1 network-dependent skip when offline) |
+| **Tests** | 779 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 137 instrumented tests (3 FTS5-only + 1 network-dependent skip when offline) |
 
 ---
 
@@ -101,11 +101,17 @@ from the application database.
 
 ### 2.4 Search
 * FTS5 `MATCH` full-text search across all per-book indexes when the device SQLite provides
-  FTS5, with an optional single-book filter.
-* On devices whose SQLite build omits FTS5 (observed on some API 31 OEM builds), a scan fallback
-  matches case- and accent-insensitively with the same per-book limit. Fallback results are
+  FTS5, with a testament scope, an optional single-book filter and a 50-result cap.
+* A double-quoted run is one FTS5 phrase (`"green pastures"`); bare words are ANDed, and an
+  unclosed quote runs to the end of the input. A bare `and`/`or`/`not` is dropped — quote it to
+  search the word itself. On devices whose SQLite build omits FTS5
+  (observed on some API 31 OEM builds), a scan fallback applies the same rule: a phrase's words
+  must be contiguous and ordered, case- and accent-insensitively. Fallback results are
   source-position-ordered rather than BM25-ranked; search never silently returns zero because a
   module is missing.
+* Recent searches (up to 10) live in app-private preferences, newest first and deduplicated
+  ignoring case. Submitting the field or opening a result records; tapping a recent query
+  replays it; **Clear all** forgets.
 * Input is sanitised into a safe FTS5 query (no raw injection into the MATCH string).
 * Results show the book name, `chapter:verse` (or range) and a plain-text context snippet
   (up to 3 lines, ellipsised) — the snippet is the `text_plain` window, never raw HTML.
@@ -532,7 +538,7 @@ PovitrPustok/
 │       │   │   ├── feature/{about,bookmarks,books,common,dailyreading,more,reader,reference,search,settings}
 │       │   │   └── ui/{adaptive,theme,components, AppVersion, HomeScreen, HomeViewModel, PovitrPustokApp}
 │       │   └── res/                     # strings, themes, adaptive launcher icons
-│       ├── test/                        # 747 JVM unit tests + HTML fixtures
+│       ├── test/                        # 779 JVM unit tests + HTML fixtures
 │       └── androidTest/                 # 118 instrumented tests
 ├── docs/                                 # architecture, rights, content-pack, performance and release documentation
 ├── tools/{corpus,release}/               # corpus importer/audit, release packaging
@@ -675,7 +681,7 @@ made private again, Obtainium needs a GitHub token with read access.
 
 | Suite | Count | Runner | Notes |
 |---|---|---|---|
-| JVM unit tests | **747** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
+| JVM unit tests | **779** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
 | Instrumented tests | **118** | AndroidJUnitRunner | Compile with `:app:assembleDebugAndroidTest`; require an API 30+ device. On the API 35 emulator: 114 executed / 0 failed / 4 skips (3 FTS5-only + the network-dependent Daily Reading test when the device is offline) |
 
 39 unit-test classes use `RobolectricTestRunner` because they exercise real Android resources,

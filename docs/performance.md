@@ -88,7 +88,16 @@ the same scan-fallback emulator stays inside the Konkani first-search budget
 `english_edition_whole_corpus_search_stays_bounded` in
 `BibleSearchRepositoryInstrumentedTest` with a generous 30 s guard rather
 than a hard budget, because the FTS5 path (the phones that have it) is
-several times faster than the scan fallback. The cold-start and search medians move by roughly
+several times faster than the scan fallback.
+
+**Filtered phrase search (S1-14).** `filtered_phrase_search_p95_stays_interactive`
+runs a quoted-phrase search over the WEBC Psalms (one book, 50-result cap) five
+times on the scan-fallback emulator and asserts the 95th percentile under a
+5 s guard; it prints `filtered_phrase_search_p95=...` for the record. On the
+API 35 emulator the five runs measured **64, 61, 60, 61, 59 ms — p95 64 ms**,
+far inside the guard. A single-book scope is deliberate: the corpus-wide
+fallback is already covered above, and the phrase rule is what S1-14 adds.
+FTS5 devices use native phrase matching. The cold-start and search medians move by roughly
 150–370 ms between runs, which is emulator noise/thermal variance; the
 parser cache is not on the cold-start path.
 

@@ -283,6 +283,36 @@ DRA follows Vulgate numbering). Edition tests: `BibleEditionTest`,
 `AssetBibleDatabaseProviderEditionTest`, `BibleRepositoryEditionTest`,
 `EditionManifestTest`, `BibleSearchRepositoryTest`.
 
+### Search (S1-14)
+
+`BibleSearchQueryParser` turns raw input into a safe FTS5 expression: a
+double-quoted run becomes one phrase, bare words are ANDed, an unclosed quote
+runs to the end, and embedded quotes/specials cannot inject FTS syntax. A bare
+`and`/`or`/`not` is dropped so both search paths agree; quoted, it is literal
+content. The
+50-result cap is `SEARCH_RESULT_LIMIT`, shared by the repository call and the
+UI count line.
+
+Filters: the testament scope (`Testament?`) resolves to the edition's
+canonical book ids in `SearchViewModel`; a single book wins over the
+testament. The query, testament and book are all in `SavedStateHandle`, so a
+process recreation re-runs the same scoped search. Choosing the other
+testament clears a book that no longer belongs to the scope.
+
+History: `SearchHistoryRepository` (app-private preferences, no Room) keeps
+the ten most recent queries, newest first and deduplicated ignoring case.
+Recording happens only on explicit intent — IME Search or opening a result —
+so typing does not fill it with prefixes. A blank query shows the history with
+one-tap replay and Clear all.
+
+The no-FTS5 scan fallback (`ScanQueryMatcher`) mirrors phrases: a one-token
+group keeps the historical substring test, while a multi-token phrase requires
+a contiguous, ordered token sequence with the same case/diacritic folding as
+unicode61. `dil'lo`, edge punctuation and quoted phrases therefore work
+offline. The instrumented suite checks a filtered phrase search over the WEBC
+Psalms (five runs, 95th percentile under a 5 s guard); S1-15 extends the
+normalization to Romi spelling variants.
+
 ## Cross-references (1.4)
 
 The bundled cross-reference feature (S1-07/S1-08) has two halves.
