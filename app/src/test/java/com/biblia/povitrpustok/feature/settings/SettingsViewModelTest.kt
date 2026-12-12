@@ -4,6 +4,7 @@ import com.biblia.povitrpustok.domain.model.AppTheme
 import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.ScriptureSize
 import com.biblia.povitrpustok.testutil.FakeReadingPreferencesRepository
+import com.biblia.povitrpustok.testutil.FakeUserDataTransfer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,7 +24,7 @@ class SettingsViewModelTest {
     @Test
     fun reading_edition_is_written_through_for_every_shipped_edition() {
         val repository = FakeReadingPreferencesRepository()
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = SettingsViewModel(repository, FakeUserDataTransfer())
 
         assertEquals(BibleEditions.KONKANI_ID, viewModel.preferences.value.readingEditionId)
 
@@ -40,7 +41,7 @@ class SettingsViewModelTest {
 
     @Test
     fun unknown_reading_edition_falls_back_to_konkani() {
-        val viewModel = SettingsViewModel(FakeReadingPreferencesRepository())
+        val viewModel = SettingsViewModel(FakeReadingPreferencesRepository(), FakeUserDataTransfer())
 
         viewModel.setReadingEdition("not-a-shipped-edition")
 
@@ -51,7 +52,7 @@ class SettingsViewModelTest {
 
     @Test
     fun changing_the_edition_leaves_the_other_reading_preferences_alone() {
-        val viewModel = SettingsViewModel(FakeReadingPreferencesRepository())
+        val viewModel = SettingsViewModel(FakeReadingPreferencesRepository(), FakeUserDataTransfer())
 
         viewModel.setScriptureSize(ScriptureSize.LARGE)
         viewModel.setTheme(AppTheme.LIGHT)
