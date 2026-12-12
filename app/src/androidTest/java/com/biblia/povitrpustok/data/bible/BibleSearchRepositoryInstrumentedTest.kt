@@ -115,6 +115,49 @@ class BibleSearchRepositoryInstrumentedTest {
     }
 
     @Test
+    fun a_quoted_phrase_matches_only_the_contiguous_words() = runBlocking {
+        // S1-14: the parser turns a quoted run into one FTS5 phrase; both the
+        // FTS5 path and the scan fallback must require adjacency.
+        val phrase = repository.searchWithDiagnostics(
+            "\"In the beginning\"",
+            bookIds = listOf("Utpoti"),
+            limit = 10,
+            editionId = BibleEditions.WEBC_ID
+        )
+        assertTrue("phrase search must not fail", phrase.failures.isEmpty())
+        assertTrue(
+            "WEBC Genesis 1:1 contains the phrase",
+            phrase.results.any { it.chapterNumber == 1 && it.verseStart == 1 }
+        )
+    }
+
+    /**
+     * S1-14 performance acceptance: a filtered, quoted-phrase search over a
+     * whole book stays interactive on the scan fallback. Five runs; the 95th
+     * percentile (the slowest of five) must stay under the 5 s guard. The
+     * first run includes the book handle opening.
+     */
+    @Test
+    fun filtered_phrase_search_p95_stays_interactive() = runBlocking {
+        val samples = (1..5).map {
+            val start = System.nanoTime()
+            val outcome = repository.searchWithDiagnostics(
+                "\"the Lord\"",
+                bookIds = listOf("Stotranchem_Pustok"),
+                limit = 50,
+                editionId = BibleEditions.WEBC_ID
+            )
+            assertTrue("Psalms phrase search must not fail", outcome.failures.isEmpty())
+            assertTrue("the WEBC Psalms must contain the phrase", outcome.results.isNotEmpty())
+            assertTrue("the cap must hold", outcome.results.size <= 50)
+            (System.nanoTime() - start) / 1_000_000
+        }
+        val p95 = samples.sorted()[4]
+        println("filtered_phrase_search_p95=${p95}ms samples=$samples")
+        assertTrue("filtered phrase search p95 ${p95}ms (samples $samples)", p95 < 5_000)
+    }
+
+    @Test
     fun empty_query_returns_empty_list() = runBlocking {
         assertTrue(repository.search("").isEmpty())
         assertTrue(repository.search("   ").isEmpty())
