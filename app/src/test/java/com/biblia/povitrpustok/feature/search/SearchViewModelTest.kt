@@ -2,13 +2,16 @@ package com.biblia.povitrpustok.feature.search
 
 import com.biblia.povitrpustok.testutil.FakeBookNameRepository
 import com.biblia.povitrpustok.testutil.FakeReadingPreferencesRepository
+import com.biblia.povitrpustok.testutil.FakeSearchHistoryRepository
 
 import androidx.lifecycle.SavedStateHandle
 import com.biblia.povitrpustok.core.result.BibleDatabaseAccessException
+import com.biblia.povitrpustok.domain.model.BibleCatalog
 import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.SearchFailure
 import com.biblia.povitrpustok.domain.model.SearchOutcome
 import com.biblia.povitrpustok.domain.model.SearchResult
+import com.biblia.povitrpustok.domain.model.Testament
 import com.biblia.povitrpustok.domain.repository.BibleSearchRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -443,4 +446,174 @@ class SearchViewModelTest {
                 repository.callCount
             )
         }
+
+    @Test
+    fun a_restored_testament_filter_narrows_the_search_to_that_testament() =
+        runTest(dispatcher.scheduler) {
+            val repository = FakeSearchRepository().apply { results = listOf(result()) }
+            val handle = SavedStateHandle(
+                mapOf("search_testament" to Testament.NEW_TESTAMENT.name)
+            )
+            val viewModel = SearchViewModel(
+                repository,
+                BibleSearchQueryParser(),
+                handle,
+                FakeBookNameRepository(),
+                FakeReadingPreferencesRepository()
+            )
+            runCurrent()
+
+            viewModel.onQueryChange("dev")
+            advanceTimeBy(300)
+            advanceUntilIdle()
+
+            val newTestamentIds = BibleCatalog.forEdition(BibleEditions.KONKANI_ID)
+                .filter { it.testament == Testament.NEW_TESTAMENT }
+                .map { it.id }
+            assertEquals(Testament.NEW_TESTAMENT, viewModel.uiState.value.selectedTestament)
+            assertEquals(newTestamentIds, repository.lastBookIds)
+        }
+
+    @Test
+    fun changing_the_testament_clears_a_book_from_the_other_testament() =
+        runTest(dispatcher.scheduler) {
+            val repository = FakeSearchRepository().apply { results = listOf(result()) }
+            val handle = SavedStateHandle()
+            val viewModel = SearchViewModel(
+                repository,
+                BibleSearchQueryParser(),
+                handle,
+                FakeBookNameRepository(),
+                FakeReadingPreferencesRepository()
+            )
+            runCurrent()
+
+            viewModel.onQueryChange("dev")
+            advanceTimeBy(300)
+            advanceUntilIdle()
+
+            viewModel.onBookFilterChange("Utpoti") // Old Testament
+            advanceUntilIdle()
+            assertEquals(listOf("Utpoti"), repository.lastBookIds)
+
+            viewModel.onTestamentFilterChange(Testament.NEW_TESTAMENT)
+            advanceUntilIdle()
+
+            assertNull("a book outside the scope must not stay selected", viewModel.uiState.value.selectedBookId)
+            assertNull(handle.get<String>("search_book_filter"))
+            assertEquals(Testament.NEW_TESTAMENT, viewModel.uiState.value.selectedTestament)
+            val newTestamentIds = BibleCatalog.forEdition(BibleEditions.KONKANI_ID)
+                .filter { it.testament == Testament.NEW_TESTAMENT }
+                .map { it.id }
+            assertEquals(newTestamentIds, repository.lastBookIds)
+        }
+
+    @Test
+    fun changing_the_testament_keeps_a_book_inside_it() = runTest(dispatcher.scheduler) {
+        val repository = FakeSearchRepository().apply { results = listOf(result()) }
+        val viewModel = SearchViewModel(
+            repository,
+            BibleSearchQueryParser(),
+            SavedStateHandle(),
+            FakeBookNameRepository(),
+            FakeReadingPreferencesRepository()
+        )
+        runCurrent()
+
+        viewModel.onQueryChange("dev")
+        advanceTimeBy(300)
+        advanceUntilIdle()
+        viewModel.onBookFilterChange("jakob") // New Testament
+        advanceUntilIdle()
+
+        viewModel.onTestamentFilterChange(Testament.NEW_TESTAMENT)
+        advanceUntilIdle()
+
+        assertEquals("jakob", viewModel.uiState.value.selectedBookId)
+        assertEquals(listOf("jakob"), repository.lastBookIds)
+    }
+
+    @Test
+    fun history_records_on_submit_and_result_open_only() = runTest(dispatcher.scheduler) {
+        val history = FakeSearchHistoryRepository()
+        val viewModel = SearchViewModel(
+            FakeSearchRepository(),
+            BibleSearchQueryParser(),
+            SavedStateHandle(),
+            FakeBookNameRepository(),
+            FakeReadingPreferencesRepository(),
+            history
+        )
+        runCurrent()
+
+        viewModel.onQueryChange("dev")
+        advanceTimeBy(300)
+        advanceUntilIdle()
+        assertTrue("typing alone must not fill the history", history.recorded.isEmpty())
+
+        viewModel.onSearchSubmitted()
+        assertEquals(listOf("dev"), history.queries.value)
+
+        viewModel.onResultOpened()
+        assertEquals("opening a result must not duplicate the entry", listOf("dev"), history.queries.value)
+        assertEquals(2, history.recorded.size)
+    }
+
+    @Test
+    fun selecting_history_sets_the_query_and_moves_it_to_the_front() =
+        runTest(dispatcher.scheduler) {
+            val repository = FakeSearchRepository().apply { results = listOf(result()) }
+            val history = FakeSearchHistoryRepository(listOf("recent", "dev"))
+            val viewModel = SearchViewModel(
+                repository,
+                BibleSearchQueryParser(),
+                SavedStateHandle(),
+                FakeBookNameRepository(),
+                FakeReadingPreferencesRepository(),
+                history
+            )
+            runCurrent()
+
+            viewModel.onHistorySelected("dev")
+            advanceTimeBy(300)
+            advanceUntilIdle()
+
+            assertEquals("dev", viewModel.uiState.value.query)
+            assertEquals("dev", history.queries.value.first())
+            assertEquals("\"dev\"", repository.lastQuery)
+        }
+
+    @Test
+    fun clearing_history_empties_the_flow() = runTest(dispatcher.scheduler) {
+        val history = FakeSearchHistoryRepository(listOf("dev", "subhagi"))
+        val viewModel = SearchViewModel(
+            FakeSearchRepository(),
+            BibleSearchQueryParser(),
+            SavedStateHandle(),
+            FakeBookNameRepository(),
+            FakeReadingPreferencesRepository(),
+            history
+        )
+
+        viewModel.clearHistory()
+
+        assertTrue(history.queries.value.isEmpty())
+    }
+
+    @Test
+    fun a_blank_submit_is_not_recorded() = runTest(dispatcher.scheduler) {
+        val history = FakeSearchHistoryRepository()
+        val viewModel = SearchViewModel(
+            FakeSearchRepository(),
+            BibleSearchQueryParser(),
+            SavedStateHandle(),
+            FakeBookNameRepository(),
+            FakeReadingPreferencesRepository(),
+            history
+        )
+
+        viewModel.onSearchSubmitted()
+
+        assertTrue(history.recorded.isEmpty())
+    }
 }

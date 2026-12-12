@@ -2,6 +2,10 @@ package com.biblia.povitrpustok.feature.search
 
 import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.model.SearchResult
+import com.biblia.povitrpustok.domain.model.Testament
+
+/** The result cap the repository and the count line share (S1-14 keeps 50). */
+const val SEARCH_RESULT_LIMIT = 50
 
 /**
  * Search failure presentation, mapped to resources by the screen.
@@ -23,6 +27,8 @@ data class SearchUiState(
     val isSearching: Boolean = false,
     val issue: SearchIssue? = null,
     val selectedBookId: String? = null,
+    /** The testament scope; null searches all books. */
+    val selectedTestament: Testament? = null,
     val resultCount: Int? = null,
     /**
      * Resolved display names for the result book ids (F-12), keyed by book
