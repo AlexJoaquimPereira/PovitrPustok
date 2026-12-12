@@ -52,13 +52,59 @@ class BibleSearchQueryParserTest {
         // stray quotes are removed; the rest is wrapped in phrase quotes
         assertEquals("\"hello\"", parser.parse("hel\"lo"))
         assertEquals("\"hello\"", parser.parse("\"hello"))
-        assertEquals("\"hello\" \"world\"", parser.parse("\"hello world\""))
         // * : ( ) ^ - lose FTS meaning inside phrase quotes
         assertEquals("\"hello*\"", parser.parse("hello*"))
         assertEquals("\"James\" \"1:5\"", parser.parse("James 1:5"))
         assertEquals("\"(test)\"", parser.parse("(test)"))
         assertEquals("\"-x\"", parser.parse("-x"))
         assertEquals("\"a^b\"", parser.parse("a^b"))
+    }
+
+    @Test
+    fun a_quoted_run_is_one_phrase_not_separate_terms() {
+        assertEquals("\"the Lord is my shepherd\"", parser.parse("\"the Lord is my shepherd\""))
+    }
+
+    @Test
+    fun phrases_and_bare_words_combine_as_an_and_query() {
+        assertEquals(
+            "\"shepherd\" \"green pastures\" \"still\"",
+            parser.parse("shepherd \"green pastures\" still")
+        )
+    }
+
+    @Test
+    fun repeated_whitespace_inside_a_phrase_collapses() {
+        assertEquals("\"green pastures\"", parser.parse("\"green \t  pastures\""))
+    }
+
+    @Test
+    fun an_unclosed_quote_searches_the_remaining_phrase() {
+        assertEquals("\"the Lord\"", parser.parse("\"the Lord"))
+        assertEquals("\"green pastures\" \"still\"", parser.parse("\"green pastures\" \"still"))
+    }
+
+    @Test
+    fun empty_quotes_are_ignored() {
+        assertNull(parser.parse("\"\""))
+        assertNull(parser.parse("  \"   \"  "))
+        assertEquals("\"dev\"", parser.parse("\"\" dev \"\""))
+    }
+
+    @Test
+    fun bare_boolean_words_are_dropped_while_quoted_ones_are_content() {
+        // The parser and the scan matcher must agree: a bare FTS boolean word
+        // is not a search term, but an explicitly quoted one is.
+        assertEquals("\"dev\" \"sorg\"", parser.parse("dev and sorg"))
+        assertEquals("\"dev\" \"sorg\"", parser.parse("dev OR sorg"))
+        assertEquals("\"and\"", parser.parse("\"and\""))
+        assertEquals("\"bread\" \"and\" \"wine\"", parser.parse("bread \"and\" wine"))
+        assertNull(parser.parse("and"))
+    }
+
+    @Test
+    fun two_adjacent_phrases_stay_separate_units() {
+        assertEquals("\"green pastures\" \"still waters\"", parser.parse("\"green pastures\"\"still waters\""))
     }
 
     @Test

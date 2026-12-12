@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.biblia.povitrpustok.testutil.CorpusAvailabilityRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +42,30 @@ class BibleDatabaseSearchFallbackTest {
                 database.searchVerses("dil'lo", limit = 10).isNotEmpty()
             )
             assertTrue("invalid queries must not fabricate hits", database.searchVerses("zzzznotthere", 10).isEmpty())
+        } finally {
+            provider.close()
+        }
+    }
+
+    @Test
+    fun scan_fallback_requires_phrase_words_to_be_contiguous() = runBlocking {
+        val provider = AssetBibleDatabaseProvider(ApplicationProvider.getApplicationContext())
+        try {
+            val database = provider.openBook("Utpoti")
+
+            // Genesis 1:1: "Orombak Devan sôrg ani prithum’ rochlim."
+            val phrase = database.searchVerses("\"Devan sôrg\"", limit = 10)
+            assertTrue(
+                "the contiguous Genesis 1:1 phrase must match",
+                phrase.any { it.chapterNumber == 1 && it.verseStart == 1 }
+            )
+
+            // Both words are in the verse, but in a different order/position.
+            val separated = database.searchVerses("\"Orombak ani\"", limit = 10)
+            assertFalse(
+                "words that are not adjacent must not satisfy the phrase",
+                separated.any { it.chapterNumber == 1 && it.verseStart == 1 }
+            )
         } finally {
             provider.close()
         }

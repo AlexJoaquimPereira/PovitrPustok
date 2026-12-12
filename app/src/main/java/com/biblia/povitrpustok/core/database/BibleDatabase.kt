@@ -9,8 +9,6 @@ import com.biblia.povitrpustok.domain.model.Chapter
 import com.biblia.povitrpustok.domain.model.Heading
 import com.biblia.povitrpustok.domain.model.IntroductionBlock
 import com.biblia.povitrpustok.domain.model.Verse
-import java.text.Normalizer
-import java.util.Locale
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -298,8 +296,10 @@ class BibleDatabase internal constructor(
      *
      * Not every device SQLite build includes FTS5 (observed on an API 31
      * MIUI device: `no such module: fts5`). In that case search falls back to
-     * a normalization-aware scan of this book's verses: all query tokens must
-     * occur in `text_plain`, ignoring case and diacritics. Results are ordered
+     * a normalization-aware scan of this book's verses: every query term must
+     * occur in `text_plain`, ignoring case and diacritics, and a quoted
+     * phrase's words must occur contiguously and in order (S1-14). Results are
+     * ordered
      * by source position rather than BM25, but search remains functional
      * offline and never returns a misleading empty result.
      *
@@ -335,8 +335,8 @@ class BibleDatabase internal constructor(
         }
 
     private suspend fun searchWithScan(query: String, limit: Int): List<BibleVerseHit> {
-        val tokens = searchTokens(query)
-        if (tokens.isEmpty()) return emptyList()
+        val groups = ScanQueryMatcher.parse(query)
+        if (groups.isEmpty()) return emptyList()
         return query(
             """
             SELECT v.id, v.chapter_id, c.position, v.chapter_number,
@@ -356,8 +356,7 @@ class BibleDatabase internal constructor(
                     currentCoroutineContext().ensureActive()
                 }
                 scanned++
-                val normalized = normalizeForSearch(cursor.getString(6).orEmpty())
-                if (tokens.all { normalized.contains(it) }) {
+                if (ScanQueryMatcher.matches(cursor.getString(6).orEmpty(), groups)) {
                     hits += cursor.toBibleVerseHit()
                 }
             }
@@ -400,38 +399,9 @@ class BibleDatabase internal constructor(
         }
     }
 
-    private fun searchTokens(raw: String): List<String> =
-        raw.split(WHITESPACE)
-            // FTS tokenizers discard edge punctuation; the scan fallback must
-            // do the same or "dev,"/"tuka?" silently return nothing.
-            .map { it.trim { char -> !char.isLetterOrDigit() } }
-            .map(::normalizeForSearch)
-            .filter { it.isNotEmpty() && it !in FTS_OPERATORS }
-
     companion object {
-        private val WHITESPACE = Regex("\\s+")
-        private val COMBINING_MARKS = Regex("\\p{M}+")
-        private val FTS_OPERATORS = setOf("or", "and", "not")
-
         /** Rows scanned between cancellation checkpoints (P2-1). */
         private const val CANCELLATION_CHECK_INTERVAL = 256
-
-        /**
-         * Case- and diacritic-insensitive form used by the scan fallback.
-         * Curly apostrophes are folded to ASCII so `dil’lo` and `dil'lo`
-         * match (the corpus uses U+2019; keyboards emit U+0027).
-         */
-        private fun normalizeForSearch(value: String): String =
-            Normalizer.normalize(
-                value
-                    .replace('\u2018', '\'')
-                    .replace('\u2019', '\'')
-                    .replace('\u201A', '\'')
-                    .replace('\u02BC', '\''),
-                Normalizer.Form.NFD
-            )
-                .replace(COMBINING_MARKS, "")
-                .lowercase(Locale.ROOT)
     }
 
     private fun Cursor.toVerse(): Verse {
