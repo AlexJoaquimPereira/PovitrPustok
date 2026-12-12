@@ -1,5 +1,8 @@
 package com.biblia.povitrpustok.feature.settings
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -33,17 +36,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -74,6 +85,7 @@ import com.biblia.povitrpustok.ui.theme.LocalScripturePalette
 import com.biblia.povitrpustok.ui.theme.OverlineTextStyle
 import com.biblia.povitrpustok.ui.theme.ReadingColumnMaxWidth
 import com.biblia.povitrpustok.ui.theme.scriptureTextStyle
+import java.time.LocalDate
 
 /**
  * Settings (F-15): the reading controls, the app language, plus the single
@@ -97,6 +109,9 @@ import com.biblia.povitrpustok.ui.theme.scriptureTextStyle
  *    the AppCompat delegate (F2-14). This is the only control whose value does
  *    not live in the reading preferences: the delegate owns it, and the
  *    manifest's locale holder persists it.
+ *  - **DATA** — export every user-owned row to a file the user picks, or merge
+ *    a backup back in (S1-13). The section is the home of the export the About
+ *    warning tells people to make before a downgrade.
  *  - **ABOUT** — one row that opens the About landing page, where the source
  *    edition, the Daily Reading data source, the software licences and the
  *    credits each have their own page. The disclosures deliberately no longer
@@ -128,12 +143,62 @@ fun SettingsScreen(
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val appLocale by viewModel.appLocale.collectAsStateWithLifecycle()
+    val dataTransferState by viewModel.dataTransferState.collectAsStateWithLifecycle()
     val versionName = rememberAppVersionName()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    // A picked-but-unconfirmed backup: the confirmation is a dialog, so the
+    // URI must survive rotation until the user decides. The transient SAF
+    // grant is not persisted, so the URI is dropped as soon as the state
+    // leaves the confirmation — a process-death restore cannot act on it.
+    var pendingImportUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    LaunchedEffect(dataTransferState) {
+        if (dataTransferState != DataTransferUiState.AwaitingImportConfirmation) {
+            pendingImportUri = null
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            snackbarHostState.showSnackbar(
+                context.getString(
+                    when (event) {
+                        DataTransferEvent.EXPORT_SAVED -> R.string.settings_data_export_saved
+                        DataTransferEvent.EXPORT_FAILED -> R.string.settings_data_export_failed
+                    }
+                )
+            )
+        }
+    }
+
+    // SAF launchers: the system picker owns the location and the permission;
+    // the ViewModel owns everything after the stream is handed over.
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val output = runCatching {
+                context.contentResolver.openOutputStream(uri, "wt")
+            }.getOrNull()
+            if (output != null) viewModel.exportTo(output) else viewModel.onExportOpenFailed()
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            pendingImportUri = uri
+            viewModel.requestImport()
+        }
+    }
+    val backupFileName = remember { "povitr-pustok-backup-${LocalDate.now()}.json" }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { SettingsTopBar(onBack = onBack) }
+        topBar = { SettingsTopBar(onBack = onBack) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -171,6 +236,44 @@ fun SettingsScreen(
                 LanguageSection(
                     selectedTag = appLocale,
                     onSelect = { viewModel.setAppLocale(it) }
+                )
+
+                Spacer(modifier = Modifier.height(SectionGap))
+
+                DataSection(
+                    state = dataTransferState,
+                    onExportClick = { exportLauncher.launch(backupFileName) },
+                    onImportClick = {
+                        // Some providers report JSON as plain text or a binary
+                        // stream; the document itself is validated strictly on
+                        // read, so the picker can be permissive.
+                        importLauncher.launch(
+                            arrayOf(
+                                "application/json",
+                                "text/plain",
+                                "application/octet-stream"
+                            )
+                        )
+                    },
+                    onConfirmImport = {
+                        val uri = pendingImportUri
+                        pendingImportUri = null
+                        val input = uri?.let {
+                            runCatching { context.contentResolver.openInputStream(it) }
+                                .getOrNull()
+                        }
+                        if (input != null) {
+                            viewModel.importFrom(input)
+                        } else {
+                            viewModel.onImportOpenFailed()
+                        }
+                    },
+                    onCancelImport = {
+                        pendingImportUri = null
+                        viewModel.cancelImport()
+                    },
+                    onDismissResult = { viewModel.dismissImportResult() },
+                    onDismissFailure = { viewModel.dismissImportFailure() }
                 )
 
                 Spacer(modifier = Modifier.height(SectionGap))
@@ -752,7 +855,7 @@ private fun AboutSection(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun SectionLabel(
+internal fun SectionLabel(
     text: String,
     modifier: Modifier = Modifier
 ) {

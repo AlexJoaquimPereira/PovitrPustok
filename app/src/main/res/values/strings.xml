@@ -206,6 +206,33 @@
     <string name="settings_language_konkani_spoken">Konkani (Romi)</string>
     <string name="settings_language_caption">Konkani uses Romi script, the same as the Bible text. Home, Books, Search, Daily Reading and reference lookup stay in English.</string>
 
+    <!-- Data (S1-13): the user's own annotations and position, never the corpus. -->
+    <string name="settings_section_data">DATA</string>
+    <string name="settings_data_caption">Backups include bookmarks, notes, highlights and your reading position, never the Bible text. Keep the file somewhere safe.</string>
+    <string name="settings_data_export_title">Export data</string>
+    <string name="settings_data_export_subtitle">Save a backup file.</string>
+    <string name="settings_data_import_title">Import data</string>
+    <string name="settings_data_import_subtitle">Merge a backup file saved by this app.</string>
+    <string name="settings_data_exporting">Saving backup…</string>
+    <string name="settings_data_importing">Merging backup…</string>
+    <string name="settings_data_export_saved">Backup saved.</string>
+    <string name="settings_data_export_failed">The backup could not be saved.</string>
+    <string name="settings_data_import_confirm_title">Merge this backup?</string>
+    <string name="settings_data_import_confirm_body">This adds the backup\'s bookmarks, notes, highlights and reading position. Entries newer than the ones on this device replace them, including deletions; items not in the backup are left alone.</string>
+    <string name="settings_data_import_confirm_action">Merge</string>
+    <string name="settings_data_cancel">Cancel</string>
+    <string name="settings_data_import_done_title">Backup merged</string>
+    <string name="settings_data_import_done_added">Added: %1$d</string>
+    <string name="settings_data_import_done_updated">Updated: %1$d</string>
+    <string name="settings_data_import_done_unchanged">Already up to date: %1$d</string>
+    <string name="settings_data_import_done_collisions">Conflicting entries skipped: %1$d</string>
+    <string name="settings_data_import_done_joins_skipped">Tag links skipped: %1$d</string>
+    <string name="settings_data_import_done_position_note">The reading position counts as one entry.</string>
+    <string name="settings_data_import_done_close">Done</string>
+    <string name="settings_data_import_failed_title">Import failed</string>
+    <string name="settings_data_import_failed_body">The backup could not be read. Nothing on this device was changed.</string>
+    <string name="settings_data_import_failed_close">Close</string>
+
     <!-- About: one landing page, one page per disclosure (F-15). -->
     <string name="about_title">About</string>
     <string name="about_app_title">About Povitr Pustok</string>
@@ -213,7 +240,7 @@
     <string name="about_version_unknown">Version unknown</string>
     <string name="about_independent_note">This app is an independent, unofficial publication. It is not produced or endorsed by the Diocesan Centre for Biblical Apostolate.</string>
     <string name="about_privacy_note">No accounts, no analytics, no telemetry. Daily Reading sends only the date it is asking for.</string>
-    <string name="about_data_warning">Bookmarks, notes, highlights and your reading position are stored only on this device. Installing an older version of the app erases them — export first if the app offers an export.</string>
+    <string name="about_data_warning">Bookmarks, notes, highlights and your reading position are stored only on this device. Installing an older version of the app erases them — export first, from Settings, under Data.</string>
     <string name="about_source_title">Source edition</string>
     <string name="about_source_subtitle">The Konkani Bible text and its rights holder</string>
     <string name="about_webc_title">World English Bible</string>

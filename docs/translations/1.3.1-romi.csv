@@ -82,7 +82,7 @@ about_version_value,keep English,Version %1$s,,
 about_version_unknown,translate,Version unknown,Version vollokhunk zalem na,
 about_independent_note,translate,"This app is an independent, unofficial publication. It is not produced or endorsed by the Diocesan Centre for Biblical Apostolate.","Ho app ek svotrontr, onodikari rochna. Hem Dhormprantik Povitr Pustokachea Vavracho Kendran rochlolem na va tenko dil'lo na. ",Legal/proper name; review before translating.
 about_privacy_note,translate,"No accounts, no analytics, no telemetry. Daily Reading sends only the date it is asking for.","Ho app khatim rochna, va vishleshana dhaddna, va telemetry dhaddna. Dispottim Vachpam pasot fokot magta ti tarikham dhaddta.",Legal/proper name; review before translating.
-about_data_warning,keep English,"Bookmarks, notes, highlights and your reading position are stored only on this device. Installing an older version of the app erases them — export first if the app offers an export.",,F1-08 downgrade policy (decided 2026-12-06, post-1.4.0): destructive downgrade stays, warned here; keep English pending the developer's manual Romi pass. Extend the wording to include notes when S1-11 ships them.
+about_data_warning,keep English,"Bookmarks, notes, highlights and your reading position are stored only on this device. Installing an older version of the app erases them — export first, from Settings, under Data.",,"F1-08 downgrade policy (decided 2026-12-06, post-1.4.0): destructive downgrade stays, warned here; keep English pending the developer's manual Romi pass. S1-13 points the warning at Settings > Data."
 about_source_title,translate,Source edition,Strotracho avrutti,
 about_source_subtitle,translate,The Konkani Bible text and its rights holder,Hea Konkani Povitr Pustokachea hok'kancho odhikari,
 about_source_centre,keep English,Dhormprantik Povitr Pustokachea Vavracho Kendr,,Legal/proper name; review before translating.
@@ -246,3 +246,28 @@ notes_filter_all,keep English,All,,S1-12 filter chip.
 notes_empty_filtered,keep English,No notes match this filter.,,S1-12.
 home_notes,keep English,Notes,,S1-12 More hub row title.
 home_subtitle_notes,keep English,your verse notes,,S1-12 More hub row subtitle.
+settings_section_data,keep English,DATA,,S1-13 DATA section label.
+settings_data_caption,keep English,"Backups include bookmarks, notes, highlights and your reading position, never the Bible text. Keep the file somewhere safe.",,S1-13 backup scope; the corpus is never exported.
+settings_data_export_title,keep English,Export data,,S1-13 export row title.
+settings_data_export_subtitle,keep English,Save a backup file.,,S1-13 export row subtitle.
+settings_data_import_title,keep English,Import data,,S1-13 import row title.
+settings_data_import_subtitle,keep English,Merge a backup file saved by this app.,,S1-13 import row subtitle.
+settings_data_exporting,keep English,Saving backup…,,"S1-13 busy status, announced in a polite live region."
+settings_data_importing,keep English,Merging backup…,,"S1-13 busy status, announced in a polite live region."
+settings_data_export_saved,keep English,Backup saved.,,S1-13 export snackbar.
+settings_data_export_failed,keep English,The backup could not be saved.,,S1-13 export snackbar.
+settings_data_import_confirm_title,keep English,Merge this backup?,,S1-13 merge confirmation title.
+settings_data_import_confirm_body,keep English,"This adds the backup's bookmarks, notes, highlights and reading position. Entries newer than the ones on this device replace them, including deletions; items not in the backup are left alone.",,"S1-13 merge confirmation body: newer wins, never a replace."
+settings_data_import_confirm_action,keep English,Merge,,S1-13 merge confirmation action.
+settings_data_cancel,keep English,Cancel,,S1-13 merge confirmation dismissal.
+settings_data_import_done_title,keep English,Backup merged,,S1-13 merge summary title.
+settings_data_import_done_added,keep English,Added: %1$d,,S1-13 merge summary; count.
+settings_data_import_done_updated,keep English,Updated: %1$d,,S1-13 merge summary; count.
+settings_data_import_done_unchanged,keep English,Already up to date: %1$d,,S1-13 merge summary; count.
+settings_data_import_done_position_note,keep English,The reading position counts as one entry.,,S1-13 merge summary: the counters include the reading-state row.
+settings_data_import_done_collisions,keep English,Conflicting entries skipped: %1$d,,S1-13 merge summary; only shown when a local anchor already exists.
+settings_data_import_done_joins_skipped,keep English,Tag links skipped: %1$d,,S1-13 merge summary; only shown when endpoints are missing.
+settings_data_import_done_close,keep English,Done,,S1-13 merge summary dismissal.
+settings_data_import_failed_title,keep English,Import failed,,S1-13 failure dialog title.
+settings_data_import_failed_body,keep English,The backup could not be read. Nothing on this device was changed.,,S1-13 failure dialog; the merge is transactional.
+settings_data_import_failed_close,keep English,Close,,S1-13 failure dialog dismissal.

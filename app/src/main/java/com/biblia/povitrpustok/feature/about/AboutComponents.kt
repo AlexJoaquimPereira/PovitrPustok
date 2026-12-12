@@ -270,7 +270,9 @@ fun AboutRowDivider() {
  * A row that opens another page in the app.
  *
  * The whole row is one merged click target; [trailing] renders a value (for
- * example the app version) before the chevron.
+ * example the app version) before the chevron. [enabled] is for rows that
+ * lead into work in progress (the DATA section's export/import), so a second
+ * tap cannot start a second transfer.
  */
 @Composable
 fun AboutEntryRow(
@@ -279,9 +281,14 @@ fun AboutEntryRow(
     onClick: () -> Unit,
     tag: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    // Material3's clickable Surface does not dim content by itself; a
+    // disabled row must look unavailable, not just ignore taps.
+    val titleColor = if (enabled) colorScheme.onSurface else colorScheme.onSurfaceVariant
+    val chevronColor = if (enabled) colorScheme.onSurfaceVariant else colorScheme.outline
 
     Surface(
         onClick = onClick,
@@ -289,6 +296,7 @@ fun AboutEntryRow(
             .fillMaxWidth()
             .testTag(tag)
             .semantics(mergeDescendants = true) {},
+        enabled = enabled,
         color = Color.Transparent,
         contentColor = colorScheme.onSurface
     ) {
@@ -302,7 +310,7 @@ fun AboutEntryRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = colorScheme.onSurface
+                    color = titleColor
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -318,7 +326,7 @@ fun AboutEntryRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = colorScheme.onSurfaceVariant,
+                tint = chevronColor,
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .size(18.dp)

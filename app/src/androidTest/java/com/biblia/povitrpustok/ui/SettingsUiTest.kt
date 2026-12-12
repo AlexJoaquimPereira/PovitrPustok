@@ -103,6 +103,18 @@ class SettingsUiTest {
     }
 
     @Test
+    fun data_section_offers_export_and_import_from_settings() {
+        openSettingsFromHome()
+
+        // S1-13: both backup actions live in Settings, below the reading
+        // controls and above About. The pickers are system UI; this only
+        // proves the section is wired into the real screen.
+        composeRule.onNodeWithTag("settings.data.export").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings.data.import").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Merge a backup file saved by this app.").assertIsDisplayed()
+    }
+
+    @Test
     fun reader_overflow_opens_about() {
         composeRule.onNodeWithTag("home.bible").performClick()
         composeRule.onNodeWithText("Utpoti").performScrollTo().performClick()
