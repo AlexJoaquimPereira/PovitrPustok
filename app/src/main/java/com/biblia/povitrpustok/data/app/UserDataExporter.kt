@@ -1,7 +1,9 @@
 package com.biblia.povitrpustok.data.app
 
 import androidx.room.withTransaction
+import com.biblia.povitrpustok.domain.model.UserDataImportResult
 import com.biblia.povitrpustok.domain.model.VerseAnchor
+import com.biblia.povitrpustok.domain.repository.UserDataTransfer
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
@@ -52,7 +54,7 @@ import kotlinx.coroutines.withContext
 @Singleton
 class UserDataExporter @Inject constructor(
     private val database: AppDatabase
-) {
+) : UserDataTransfer {
 
     private val bookmarkDao = database.bookmarkDao()
     private val readingStateDao = database.readingStateDao()
@@ -66,7 +68,7 @@ class UserDataExporter @Inject constructor(
      * [output] is not closed by this call; IO errors propagate to the
      * caller (the UI decides how to present them).
      */
-    suspend fun export(output: OutputStream) = withContext(Dispatchers.IO) {
+    override suspend fun export(output: OutputStream) = withContext(Dispatchers.IO) {
         val payload = ExportPayload(
             format = FORMAT,
             formatVersion = FORMAT_VERSION,
@@ -99,19 +101,19 @@ class UserDataExporter @Inject constructor(
      * Merges the document from [input] into the database (newer wins).
      * Returns per-section counts of what was inserted and what updated an
      * existing row. Rows whose UUID already exists with an equal-or-newer
-     * `updatedAt` are left untouched ([ImportResult.skippedDuplicates]);
+     * `updatedAt` are left untouched ([UserDataImportResult.skippedDuplicates]);
      * a fresh UUID whose anchor a local row already owns is an
-     * [ImportResult.anchorCollisions] — the imported row is discarded, not
+     * [UserDataImportResult.anchorCollisions] — the imported row is discarded, not
      * merged into the local one.
      */
-    suspend fun import(input: InputStream): ImportResult = withContext(Dispatchers.IO) {
+    override suspend fun import(input: InputStream): UserDataImportResult = withContext(Dispatchers.IO) {
         val payload = readPayload(input.reader(StandardCharsets.UTF_8))
         database.withTransaction {
             merge(payload)
         }
     }
 
-    private suspend fun merge(payload: ExportPayload): ImportResult {
+    private suspend fun merge(payload: ExportPayload): UserDataImportResult {
         var rowsInserted = 0
         var rowsUpdated = 0
         var skippedDuplicates = 0
@@ -291,7 +293,7 @@ class UserDataExporter @Inject constructor(
             }
         }
 
-        return ImportResult(
+        return UserDataImportResult(
             rowsInserted = rowsInserted,
             rowsUpdated = rowsUpdated,
             skippedDuplicates = skippedDuplicates,
@@ -609,34 +611,6 @@ class UserDataExporter @Inject constructor(
         val highlights: List<HighlightRow>,
         val tags: List<TagRow>,
         val noteTags: List<NoteTagRow>
-    )
-
-    /** Per-section outcome of an [import] merge. */
-    data class ImportResult(
-        /** Rows written into empty slots (reading state included). */
-        val rowsInserted: Int,
-        /** Existing rows overwritten because the imported row was newer. */
-        val rowsUpdated: Int,
-        /**
-         * Imported rows left untouched: same UUID, and the local row has an
-         * equal-or-newer `updatedAt`.
-         */
-        val skippedDuplicates: Int,
-        /**
-         * Imported rows discarded because their identity slot was already
-         * owned by a local row: a different UUID on the same [VerseAnchor]
-         * — or, for tags, the same unique `name`. The local row wins;
-         * nothing is merged into it. Only possible when two databases
-         * created the same annotation independently — surfaced here so a
-         * UI can show it.
-         */
-        val anchorCollisions: Int,
-        /** Join rows the file offered, before the foreign-key guard. */
-        val joinsOffered: Int,
-        /** Join rows actually applied (both endpoints exist locally). */
-        val joinsApplied: Int,
-        /** Applied join rows whose local attach was older. */
-        val joinsUpdated: Int
     )
 
     companion object {

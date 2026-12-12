@@ -27,6 +27,7 @@ import com.biblia.povitrpustok.domain.repository.BookmarkRepository
 import com.biblia.povitrpustok.domain.repository.CrossReferenceRepository
 import com.biblia.povitrpustok.domain.repository.LiturgicalRepository
 import com.biblia.povitrpustok.domain.repository.ScriptureReferenceResolver
+import com.biblia.povitrpustok.domain.repository.UserDataTransfer
 import com.google.gson.Gson
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -136,6 +137,16 @@ object DataModule {
     fun provideUserDataExporter(
         database: AppDatabase
     ): UserDataExporter = UserDataExporter(database)
+
+    /**
+     * The backup boundary the Settings screen depends on: the data layer owns
+     * the JSON format, the feature only passes the user-picked file streams.
+     */
+    @Provides
+    @Singleton
+    fun provideUserDataTransfer(
+        exporter: UserDataExporter
+    ): UserDataTransfer = exporter
 
     @Provides
     @Singleton
