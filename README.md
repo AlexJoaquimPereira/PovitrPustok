@@ -15,7 +15,7 @@ the app never re-imports, rewrites or "fixes" it.
 | **Compile SDK / Target SDK** | 36 / 36 |
 | **Language / UI** | Kotlin 2.2.10 · Jetpack Compose · Material 3 |
 | **Architecture** | Layered: UI → ViewModel → Repository → datasource |
-| **Tests** | 737 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 124 instrumented tests (3 FTS5-only + 1 network-dependent skip when offline) |
+| **Tests** | 747 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 133 instrumented tests (3 FTS5-only + 1 network-dependent skip when offline) |
 
 ---
 
@@ -158,7 +158,12 @@ hold one legible line in a segmented row at 320 dp / 200% font scale; each row i
 that announces its full name and selected state. Source and licence stay on the About pages, never
 in Settings. A separate **APP LANGUAGE** control switches the whole
 app between English and Konkani (Romi) immediately; the AppCompat delegate owns and persists that
-choice. Settings also shows the app version and the entry to **About**.
+choice. **DATA** is the home of the S1-13 backup: **Export data** saves the versioned JSON
+through the Storage Access Framework, and **Import data** merges a backup only after a confirmation
+that spells out the newer-wins rule. Both rows disable while work is in flight, the summary reports
+what changed (the reading position counts as one entry) plus any anchor conflicts or dropped tag
+links, and a failed parse leaves the database untouched. The section is also the destination the
+About downgrade warning points at. Settings shows the app version and the entry to **About**.
 
 ### 2.10 More
 A short hub for the secondary entries that do not need their own top-level tab: **Search**,
@@ -175,8 +180,9 @@ fallback for any key without a Romi value. Settings > **APP LANGUAGE** switches 
 Konkani (Romi) without leaving the app; Android's per-app language screen remains a second entry
 point. The **BIBLE TRANSLATION** control, the two English-edition About pages and the
 reader/study features of 1.4 are covered by the Romi translation; the cross-reference,
-parallel-passage, notes and highlights strings added since 1.4.0 still render the English
-fallback until the worksheet gains Romi cells for them (keep-English, pending the manual pass).
+parallel-passage, notes, highlights and data/backup strings added since 1.4.0 still render the
+English fallback until the worksheet gains Romi cells for them (keep-English, pending the manual
+pass).
 
 ---
 
@@ -433,20 +439,22 @@ checked in under `app/schemas/`.
 | `tags` | User-managed labels, `name` **UNIQUE** (duplicates rejected case-insensitively); tombstones (v4, S1-11) |
 | `note_tags` | Note ↔ tag join, composite PK, FKs `CASCADE`; survives note tombstones (v4, S1-11) |
 
-`UserDataExporter` (S1-13 core, shipped export-first per F1-08) writes the versioned
-`povitr-pustok-user-data` JSON document — reading state, bookmarks, notes, highlights, tags
-and the join, tombstones included — and imports it as a newer-wins merge by `updatedAt` in a
-single transaction; an anchor already owned locally under a different UUID keeps the local row
-and is reported as an anchor collision. Rows carry anchors or app-owned UUIDs, never corpus
-row ids, so exports survive a renumbered corpus and a wiped database. Parsing is strict and
-fail-closed: unknown or missing fields are rejected, as are type-wrong values and newer
-format versions.
+`UserDataExporter` (S1-13) writes the versioned `povitr-pustok-user-data` JSON document —
+reading state, bookmarks, notes, highlights, tags and the join, tombstones included — and imports
+it as a newer-wins merge by `updatedAt` in a single transaction; an anchor already owned locally
+under a different UUID keeps the local row and is reported as an anchor collision. Rows carry
+anchors or app-owned UUIDs, never corpus row ids, so exports survive a renumbered corpus and a
+wiped database. Parsing is strict and fail-closed: unknown or missing fields are rejected, as are
+type-wrong values and newer format versions. The Settings **DATA** section opens the user-chosen
+file through SAF and hands the stream to `SettingsViewModel`; import is confirmed before the file
+is read, the summary reports inserted, updated, already-up-to-date and conflicting counts, and a
+failed parse leaves the database untouched.
 
 **Downgrade policy (F1-08, decided 2026-12-06):** installing an older build over a newer
 database drops all tables and starts clean — no code can run before the OS applies a
 downgrade, so the data cannot be preserved at that moment. Because the loss is real, the
-Settings → About landing carries a user-visible warning ("export first"), the first
-release that ships notes (S1-11) must also ship a minimal export (S1-13's core, export-first),
+Settings → About landing carries a user-visible warning ("export first"), the release that
+ships notes (1.4) also ships the export UI (S1-13, export-first), so the warning is actionable,
 and `AppDatabaseDowngradeTest.opening_a_newer_database_drops_app_state_and_recreates_v3`
 pins the production wiring: no crash, all app state dropped, the recreated schema usable.
 
@@ -524,7 +532,7 @@ PovitrPustok/
 │       │   │   ├── feature/{about,bookmarks,books,common,dailyreading,more,reader,reference,search,settings}
 │       │   │   └── ui/{adaptive,theme,components, AppVersion, HomeScreen, HomeViewModel, PovitrPustokApp}
 │       │   └── res/                     # strings, themes, adaptive launcher icons
-│       ├── test/                        # 737 JVM unit tests + HTML fixtures
+│       ├── test/                        # 747 JVM unit tests + HTML fixtures
 │       └── androidTest/                 # 118 instrumented tests
 ├── docs/                                 # architecture, rights, content-pack, performance and release documentation
 ├── tools/{corpus,release}/               # corpus importer/audit, release packaging
@@ -667,7 +675,7 @@ made private again, Obtainium needs a GitHub token with read access.
 
 | Suite | Count | Runner | Notes |
 |---|---|---|---|
-| JVM unit tests | **737** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
+| JVM unit tests | **747** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
 | Instrumented tests | **118** | AndroidJUnitRunner | Compile with `:app:assembleDebugAndroidTest`; require an API 30+ device. On the API 35 emulator: 114 executed / 0 failed / 4 skips (3 FTS5-only + the network-dependent Daily Reading test when the device is offline) |
 
 39 unit-test classes use `RobolectricTestRunner` because they exercise real Android resources,

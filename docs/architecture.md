@@ -121,7 +121,7 @@ Migrations:
   applies it, so preservation there is impossible — and the loss is handled
   outside the migration: a user-visible warning on the About landing ("export
   first"), an export-first acceptance rule for the release that introduces
-  notes (S1-11 + minimal S1-13 export), and a pinned production downgrade test
+  notes (S1-11 + the S1-13 export UI), and a pinned production downgrade test
   (`AppDatabaseDowngradeTest.opening_a_newer_database_drops_app_state_and_recreates_v3`)
   proving the too-new file reopens clean, with app state dropped and the
   recreated schema usable.
@@ -131,7 +131,7 @@ and the production builder wiring to the current version;
 `AppDatabaseDowngradeTest` pins the documented destructive downgrade (a real
 v4 file bumped to `user_version = 5`).
 
-### User-data export/import (S1-11 core of S1-13)
+### User-data export/import (S1-13)
 
 `UserDataExporter` writes and merges a single versioned JSON document
 (`format = "povitr-pustok-user-data"`, `formatVersion = 1`): reading state,
@@ -177,7 +177,36 @@ identity):
   active note with its active tags, filtered by a tag chip and searched by
   body/tag, one `@Relation`-junction query, no N+1. Row deletion offers Undo
   (a re-save of the exact body); an empty list offers browsing books.
-* The About landing's data warning now names notes and highlights.
+* The About landing's data warning names notes and highlights and points at
+  the export location.
+
+### Settings DATA section (S1-13)
+
+Settings → DATA is the user-facing half of the backup boundary. The screen
+never touches the format: it opens the user-chosen file through the Storage
+Access Framework (`CreateDocument("application/json")` on export,
+`OpenDocument` on import) and hands the stream to `SettingsViewModel`, which
+depends on the domain `UserDataTransfer` (implemented by `UserDataExporter`).
+The ViewModel closes the stream, so a rotation cannot leave a half-read file
+behind.
+
+* `DataTransferUiState` is one state machine — Idle, Exporting,
+  AwaitingImportConfirmation, Importing, Imported, ImportFailed. The pending
+  confirmation lives in the ViewModel, so the dialog survives rotation; the
+  picked URI is saved by the screen for the same reason, and dropped as soon as
+  the state leaves the confirmation, because the transient SAF grant does not
+  survive process death.
+* Import is confirmed before the file is read, because the newer-wins merge
+  can replace local entries, including deletions carried by tombstones; items
+  absent from the backup are left alone. The summary reports inserted, updated,
+  already-up-to-date (the reading position counts as one entry) and — only
+  when present — conflicting entries and tag links that could not be restored.
+* A failed parse shows the exporter's human-readable reason and leaves the
+  database untouched; a file that cannot be opened is a generic failure.
+  Export outcomes are one-snackbar events (a channel, buffered so a result is
+  not lost across a rotation).
+* Both rows disable while a transfer is in flight, and a polite live region
+  announces the work — a second tap cannot start a concurrent write.
 
 ## Stable verse anchors
 
