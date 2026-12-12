@@ -271,3 +271,9 @@ settings_data_import_done_close,keep English,Done,,S1-13 merge summary dismissal
 settings_data_import_failed_title,keep English,Import failed,,S1-13 failure dialog title.
 settings_data_import_failed_body,keep English,The backup could not be read. Nothing on this device was changed.,,S1-13 failure dialog; the merge is transactional.
 settings_data_import_failed_close,keep English,Close,,S1-13 failure dialog dismissal.
+search_testament_label,keep English,Testament,,S1-14; Search stays English (outside the 1.3.1 Romi scope).
+search_testament_all,keep English,All testaments,,S1-14; Search stays English.
+search_testament_old,keep English,Old Testament,,S1-14; Search stays English.
+search_testament_new,keep English,New Testament,,S1-14; Search stays English.
+search_history_title,keep English,RECENT SEARCHES,,S1-14; Search stays English.
+search_history_clear,keep English,Clear all,,S1-14; Search stays English.

@@ -145,6 +145,12 @@
     <string name="search_no_results">No results found.</string>
     <string name="search_in_label">In</string>
     <string name="search_all_bible">All Bible</string>
+    <string name="search_testament_label">Testament</string>
+    <string name="search_testament_all">All testaments</string>
+    <string name="search_testament_old">Old Testament</string>
+    <string name="search_testament_new">New Testament</string>
+    <string name="search_history_title">RECENT SEARCHES</string>
+    <string name="search_history_clear">Clear all</string>
     <string name="search_result_reference">%1$d:%2$d</string>
     <string name="search_result_reference_range">%1$d:%2$d–%3$d</string>
     <plurals name="search_result_count">
