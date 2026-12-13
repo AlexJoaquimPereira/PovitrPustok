@@ -6,18 +6,24 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.biblia.povitrpustok.core.database.AssetBibleDatabaseProvider
 import com.biblia.povitrpustok.core.database.BibleAssetSource
+import com.biblia.povitrpustok.data.app.AnnotationRepositoryImpl
 import com.biblia.povitrpustok.data.app.AppDatabase
 import com.biblia.povitrpustok.data.app.BookmarkRepositoryImpl
+import com.biblia.povitrpustok.data.app.UserDataExporter
 import com.biblia.povitrpustok.data.bible.BibleRepositoryImpl
 import com.biblia.povitrpustok.domain.model.Bookmark
 import com.biblia.povitrpustok.domain.model.ReaderPassageSpec
 import com.biblia.povitrpustok.domain.model.VerseAnchor
+import com.biblia.povitrpustok.domain.repository.AnnotationRepository
 import com.biblia.povitrpustok.domain.repository.BookmarkRepository
 import com.biblia.povitrpustok.testutil.FakeBookNameRepository
 import com.biblia.povitrpustok.testutil.FakeReadingPreferencesRepository
+import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -245,11 +251,70 @@ class RenumberedCorpusAnchorTest {
         }
     }
 
+    @Test
+    fun notes_highlights_and_export_survive_a_renumbered_corpus() = runBlocking {
+        val annotations = AnnotationRepositoryImpl(appDatabase)
+        val exporter = UserDataExporter(appDatabase)
+        val anchor = VerseAnchor(BOOK_ID, chapterPosition = 1, verseStart = 2, verseEnd = 2)
+
+        // Corpus A: note + highlight on the stable anchor (row id 1102).
+        val providerA = providerFor(corpusA)
+        val readerA = readerFor(providerA, annotations)
+        readerA.load(BOOK_ID, chapterPosition = 1, targetVerseId = 1102L)
+        awaitLoaded(readerA)
+        annotations.saveNote(anchor, chapterNumber = 1, body = "A note keyed by the anchor")
+        annotations.setHighlight(anchor, chapterNumber = 1, color = 2)
+        awaitCondition {
+            val state = readerA.uiState.value
+            state.notedVerseIds.contains(1102L) && state.highlightedVerseColors[1102L] == 2
+        }
+        providerA.close()
+        clearPreparedCorpus()
+
+        val export = ByteArrayOutputStream()
+        exporter.export(export)
+
+        // Simulate a restored install: all user rows are gone, then the
+        // export is imported before the renumbered corpus is opened.
+        withContext(Dispatchers.IO) { appDatabase.clearAllTables() }
+        val imported = exporter.import(export.toByteArray().inputStream())
+        assertEquals("the merge must not collide on anchors", 0, imported.anchorCollisions)
+        assertTrue("the export must insert the note/highlight", imported.rowsInserted > 0)
+        assertEquals("A note keyed by the anchor", annotations.noteFor(anchor)?.body)
+        assertEquals(2, annotations.highlightFor(anchor)?.color)
+
+        val providerB = providerFor(corpusB)
+        try {
+            val readerB = readerFor(providerB, annotations)
+            readerB.load(BOOK_ID, chapterPosition = 1, targetVerseNumber = 2)
+            awaitCondition {
+                val state = readerB.uiState.value
+                !state.isLoading && state.chapter != null &&
+                    state.notedVerseIds.contains(9102L) &&
+                    state.highlightedVerseColors[9102L] == 2
+            }
+            val state = readerB.uiState.value
+            assertEquals("the anchor resolves to the renumbered row", 9102L, state.targetVerseId)
+            assertFalse("corpus B really renumbered the rows", state.verses.any { it.id == 1102L })
+        } finally {
+            providerB.close()
+        }
+    }
+
     private fun providerFor(corpus: File): AssetBibleDatabaseProvider =
         AssetBibleDatabaseProvider(context, BibleAssetSource { corpus.inputStream() })
 
-    private fun readerFor(provider: AssetBibleDatabaseProvider): ReaderViewModel =
-        ReaderViewModel(BibleRepositoryImpl(provider), bookmarkRepository, FakeBookNameRepository(), FakeReadingPreferencesRepository())
+    private fun readerFor(
+        provider: AssetBibleDatabaseProvider,
+        annotations: AnnotationRepository = AnnotationRepository.NONE
+    ): ReaderViewModel =
+        ReaderViewModel(
+            repository = BibleRepositoryImpl(provider),
+            bookmarkRepository = bookmarkRepository,
+            bookNames = FakeBookNameRepository(),
+            readingPreferences = FakeReadingPreferencesRepository(),
+            annotations = annotations
+        )
 
     private fun singleBookmark(): Bookmark =
         runBlocking { bookmarkRepository.observeBookmarks().first() }.single()
