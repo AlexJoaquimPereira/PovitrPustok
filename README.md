@@ -10,12 +10,12 @@ the app never re-imports, rewrites or "fixes" it.
 | | |
 |---|---|
 | **Application ID / namespace** | `com.biblia.povitrpustok` |
-| **Version** | 1.4.0 (versionCode 13) |
+| **Version** | 1.4.1 (versionCode 14) |
 | **Min SDK** | 30 (Android 11) — FTS5 is used when the device SQLite provides it; a scan fallback covers builds that omit it |
 | **Compile SDK / Target SDK** | 36 / 36 |
 | **Language / UI** | Kotlin 2.2.10 · Jetpack Compose · Material 3 |
 | **Architecture** | Layered: UI → ViewModel → Repository → datasource |
-| **Tests** | 801 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 139 instrumented tests (4 FTS5-only + 1 network-dependent skip when offline) |
+| **Tests** | 802 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 139 instrumented tests (4 FTS5-only + 1 network-dependent skip when offline) |
 
 ---
 
@@ -542,7 +542,7 @@ PovitrPustok/
 │       │   │   ├── feature/{about,bookmarks,books,common,dailyreading,more,reader,reference,search,settings}
 │       │   │   └── ui/{adaptive,theme,components, AppVersion, HomeScreen, HomeViewModel, PovitrPustokApp}
 │       │   └── res/                     # strings, themes, adaptive launcher icons
-│       ├── test/                        # 801 JVM unit tests + HTML fixtures
+│       ├── test/                        # 802 JVM unit tests + HTML fixtures
 │       └── androidTest/                 # 139 instrumented tests
 ├── docs/                                 # architecture, rights, content-pack, performance and release documentation
 ├── tools/{corpus,release}/               # corpus importer/audit, release packaging
@@ -685,7 +685,7 @@ made private again, Obtainium needs a GitHub token with read access.
 
 | Suite | Count | Runner | Notes |
 |---|---|---|---|
-| JVM unit tests | **801** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
+| JVM unit tests | **802** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
 | Instrumented tests | **139** | AndroidJUnitRunner | Compile with `:app:assembleDebugAndroidTest`; require an API 30+ device. On the API 35 emulator: 134 executed / 0 failed / 5 skips (4 FTS5-only + the network-dependent Daily Reading test when the device is offline) |
 
 39 unit-test classes use `RobolectricTestRunner` because they exercise real Android resources,
