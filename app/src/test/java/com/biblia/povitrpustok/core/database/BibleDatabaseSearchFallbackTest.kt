@@ -1,6 +1,7 @@
 package com.biblia.povitrpustok.core.database
 
 import androidx.test.core.app.ApplicationProvider
+import com.biblia.povitrpustok.feature.search.BibleSearchQueryParser
 import com.biblia.povitrpustok.testutil.CorpusAvailabilityRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -65,6 +66,35 @@ class BibleDatabaseSearchFallbackTest {
             assertFalse(
                 "words that are not adjacent must not satisfy the phrase",
                 separated.any { it.chapterNumber == 1 && it.verseStart == 1 }
+            )
+        } finally {
+            provider.close()
+        }
+    }
+
+    @Test
+    fun scan_fallback_matches_romi_spelling_variants_through_the_parser() = runBlocking {
+        val provider = AssetBibleDatabaseProvider(ApplicationProvider.getApplicationContext())
+        val parser = BibleSearchQueryParser()
+        try {
+            val database = provider.openBook("hebrevank")
+
+            // S1-15: the corpus spells the word Pustok; Pustak is the
+            // documented variant and must still find the verse.
+            val expression = parser.parse("Pustak")
+            assertTrue("the variant query must parse", expression != null)
+            val hits = database.searchVerses(expression!!, limit = 10)
+            assertTrue(
+                "Pustak must match the corpus's Pustok",
+                hits.any { it.chapterNumber == 3 && it.plainText.contains("Pustok") }
+            )
+
+            // Diacritics: the corpus has sôrg; an unaccented query matches.
+            val diacritic = parser.parse("sorg")
+            assertTrue("the diacritic query must parse", diacritic != null)
+            assertTrue(
+                "sorg must match the corpus's sôrg",
+                database.searchVerses(diacritic!!, limit = 10).isNotEmpty()
             )
         } finally {
             provider.close()

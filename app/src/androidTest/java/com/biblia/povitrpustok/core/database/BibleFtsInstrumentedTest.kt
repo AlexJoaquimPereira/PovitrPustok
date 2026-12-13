@@ -80,6 +80,26 @@ class BibleFtsInstrumentedTest {
     }
 
     /**
+     * S1-15: the parser's variant expansion must be valid FTS5 syntax and
+     * find the corpus spelling. The scan fallback is covered by
+     * BibleDatabaseSearchFallbackTest; this test skips without FTS5.
+     */
+    @Test
+    fun variant_or_expressions_are_valid_fts5() = runBlocking {
+        val db = provider.openBook("hebrevank")
+        try {
+            Assume.assumeTrue("FTS5 is not compiled into this device's SQLite", db.isFts5Available())
+            val ids = db.ftsMatchVerseIds("(\"pustak\" OR \"pustok\")", 50)
+            assertTrue("the variant OR expression must match the corpus Pustok", ids.isNotEmpty())
+
+            val phrase = db.ftsMatchVerseIds("(\"Povitr Pustak\" OR \"Povitr Pustok\")", 50)
+            assertTrue("the variant phrase OR expression must be valid FTS5", phrase.isNotEmpty())
+        } finally {
+            provider.close()
+        }
+    }
+
+    /**
      * Corrective phase Issue 1: the full search path (repository ->
      * searchVerses -> FTS5 MATCH -> portable snippet) must work on real
      * Android SQLite (API 30+). Covers common/rare/accented/unaccented/

@@ -10,6 +10,7 @@ import com.biblia.povitrpustok.core.result.BibleDatabaseAccessException
 import com.biblia.povitrpustok.core.result.CorruptBibleDatabaseException
 import com.biblia.povitrpustok.domain.model.BibleEditions
 import com.biblia.povitrpustok.domain.repository.BibleSearchRepository
+import com.biblia.povitrpustok.feature.search.BibleSearchQueryParser
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -155,6 +156,33 @@ class BibleSearchRepositoryInstrumentedTest {
         val p95 = samples.sorted()[4]
         println("filtered_phrase_search_p95=${p95}ms samples=$samples")
         assertTrue("filtered phrase search p95 ${p95}ms (samples $samples)", p95 < 5_000)
+    }
+
+    /**
+     * S1-15: the parser's query-side expansion runs on whichever path the
+     * device provides (FTS5 or the scan fallback). `Pustak` is not the
+     * corpus spelling (`Pustok`) and `sorg` omits the corpus's circumflex.
+     */
+    @Test
+    fun romi_spelling_and_diacritic_variants_match() = runBlocking {
+        val parser = BibleSearchQueryParser()
+        val pustak = repository.search(
+            parser.parse("Pustak")!!,
+            bookIds = listOf("hebrevank"),
+            limit = 10
+        )
+        assertTrue("Pustak must find the corpus's Pustok", pustak.isNotEmpty())
+        assertTrue(
+            "the snippet must locate the corpus spelling",
+            pustak.any { it.snippet.contains("Pustok") }
+        )
+
+        val sorg = repository.search(
+            parser.parse("sorg")!!,
+            bookIds = listOf("hebrevank"),
+            limit = 10
+        )
+        assertTrue("sorg must find the corpus's sôrg", sorg.isNotEmpty())
     }
 
     @Test
