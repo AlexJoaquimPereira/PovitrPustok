@@ -1,18 +1,19 @@
 # 1.3.1 Romi UI translation worksheet
 
-Status: translation complete 2026-11-02 (1.3.1 base plus the 1.4 English-edition
-strings). 187 rows: 128 `translate` cells, all filled; 59 `keep English`.
-The generated locale is 264 strings (128 translated) plus 2 plurals; the
-remaining 136 strings are explicit English fallbacks.
+Status: refreshed 2026-12-13. The worksheet has **278 rows**:
 
-Added 2026-12-05: the 14 `about_xrefs_*` disclosure strings (cross-references
-About page) are `keep English` pending the developer's manual Romi pass; the
-generated locale is 278 strings (128 translated) plus 2 plurals. Do not
-machine-translate them.
+- **128 `translate` rows — all filled.** The 1.3.1 base plus the 1.4 English-edition UI that
+  was translated by hand.
+- **93 `deferred` rows — English for now.** The 1.4 study UI (notes, highlights, export/import,
+  cross-references, related/parallel passages, search filters) plus the two edition "Build
+  source" labels and the DRA disclosure. These are the future manual Romi worklist; their `romi`
+  cells are intentionally empty.
+- **57 `keep English` rows.** Legal/licence/attribution wording, URLs and file names, proper
+  names and edition names, and short universal labels. These stay English by decision.
 
-Also added 2026-12-05: 10 `reader_related_*`/`reader_parallel_*` strings for
-the related-verses and parallel-passages panels (same keep-English rule);
-the generated locale is 288 strings (128 translated) plus 2 plurals.
+The generated locale is **355 strings (128 translated) plus 2 plurals**; the remaining 227
+strings are explicit English fallbacks (the 150 worksheet `deferred`/`keep English` rows plus the
+77 Home/Books/Search/Daily/reference strings that are outside the Romi scope).
 
 ## Choosing the language in the app
 
@@ -26,27 +27,26 @@ The F2-14 language names (`settings_language_english`,
 English`; the section label, the scope caption and the translation attribution
 were translated in the 1.4 pass.
 
-The 14 new English-edition UI strings (`settings_section_edition`,
-`settings_edition_caption`, the two About leads and notes, the About
-LICENCE/SOURCE TEXTS/link labels) are translated. The edition names, subtitles,
-legal/attribution text, the two "Build source" link labels and `complete.json`
-file names remain `keep English`. `python3 tools/translations/generate_romi_strings.py`
-emits the translated cells into `values-b+kok+Latn`.
-
 ## Provenance
 
-The Romi UI translation (1.3.1 base and the 1.4 English-edition additions) was
-produced **manually, by hand**, by the app's developer, Alex Pereira. No machine translation was used. The worksheet is the
-complete record of that work.
+The translated cells (1.3.1 base and the 1.4 English-edition additions) were produced
+**manually, by hand**, by the app's developer, Alex Pereira. No machine translation was used.
+The worksheet is the complete record of that work; the `deferred` rows are an explicit future
+worklist, not a claim that they were translated.
 
 Scope for 1.3.1: **Settings, About, reader chrome, bookmarks, and the new shell labels**.
 Home, Books, Search, Daily Reading, and reference-entry content stay English for this release.
+
 The `scope` column marks:
 
 - `translate` — UI chrome; fill the `romi` column.
-- `review` — proper names/link labels; owner decides.
-- `keep English` — legal text, copyright/attribution, URLs, licence names. Do not translate
-  without a deliberate review; an inaccurate legal translation is worse than English.
+- `deferred` — UI chrome that ships its English fallback for now and is queued for a future
+  manual Romi pass. Same rules as `translate`; a future pass fills the `romi` cell and changes
+  the scope to `translate`. Never machine-translate.
+- `review` — proper names/link labels; owner decides. (Historical value; no current rows.)
+- `keep English` — legal text, copyright/attribution, URLs, licence and edition names, and
+  deliberate English. Do not translate without a deliberate review; an inaccurate legal
+  translation is worse than English.
 
 Rules for the `romi` column:
 
@@ -58,19 +58,38 @@ Rules for the `romi` column:
 - When a line is intentionally left English, leave the `romi` cell empty; the generator emits
   the English text as an explicit fallback.
 
-The worksheet is complete. `values-b+kok+Latn/strings.xml` is generated from **every** default
-`<string>`: a filled `romi` cell is used, and an empty cell emits the English text. Plurals are
-copied as English until the worksheet supports them. The generated locale is therefore complete,
-so a partially filled worksheet is shippable and lint-clean; a partial locale would otherwise fail
-`MissingTranslation`.
+## Deferred ledger (future Romi pass)
+
+`scope=deferred` in `docs/translations/1.3.1-romi.csv` is the authoritative worklist. The rows
+group as follows:
+
+| Lane | Rows | Representative keys |
+|---|---|---|
+| Notes/highlights/tags (S1-12) | 35 | `reader_add_note`, `reader_highlight_purple`, `notes_title` |
+| Export/import (S1-13) | 25 | `settings_data_caption`, `settings_data_export_title`, `settings_data_import_title` |
+| Cross-references (1.4) | 14 | `about_xrefs_title`, `about_xrefs_licence`, `about_xrefs_attribution` |
+| Related/parallel passages (1.4) | 10 | `reader_related_verses`, `reader_parallel_title` |
+| Search filters/history (S1-14) | 6 | `search_testament_label`, `search_history_title` |
+| Edition labels/disclosure (1.4) | 3 | `about_webc_build_label`, `about_dra_build_label`, `about_dra_body` |
+
+A future pass edits only the `romi` cells, changes those rows' scope to `translate`, and runs
+`python3 tools/translations/generate_romi_strings.py`, `AppLocaleFallbackTest` and the normal
+gates. The generator ignores `scope`; it reads only the cell, so a partially completed pass
+still ships the English fallback for the untouched rows.
+
+The worksheet is complete as a **locale**: `values-b+kok+Latn/strings.xml` is generated from
+**every** default `<string>` — a filled `romi` cell is used, and an empty cell emits the English
+text. Plurals are copied as English until the worksheet supports them. The generated locale is
+therefore complete, so a partially filled worksheet is shippable and lint-clean; a partial
+locale would otherwise fail `MissingTranslation`.
 
 The CSV is the editable source of truth. Do not hand-edit a generated `strings.xml` later;
 regenerate it from the CSV so keys cannot drift.
 
 ## Keys added after 1.3.1
 
-The Bible translation control (`settings_section_edition`, `settings_edition_konkani`,
-`settings_edition_webc`, `settings_edition_dra`, `settings_edition_caption`) and the two
-English-edition About pages (`about_webc_*`, `about_dra_*`) were added after 1.3.1 and are
-`keep English` rows. Edition names, licence wording and attribution are deliberate English; the
-generated locale emits the English text as its fallback until a reviewer fills a Romi cell.
+The Bible translation control (`settings_section_edition`, `settings_edition_caption`) was
+translated. Edition names and subtitles, licence/attribution wording, `complete.json` file names
+and the WebC attribution stay English; the two "Build source" labels and the DRA disclosure are
+`deferred`. The two English-edition About pages (`about_webc_*`, `about_dra_*`) follow the same
+split — see each row's scope in the CSV.

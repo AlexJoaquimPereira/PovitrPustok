@@ -172,108 +172,108 @@ about_webc_licence,keep English,Public domain. No permission is needed to copy o
 about_webc_attribution,keep English,"World English Bible, Catholic edition (eng-web-c). Source: eBible.org.",,Attribution; keep English.
 about_webc_links_label,translate,SOURCE TEXTS,STROTR POTR,1.4 English-edition UI; translate.
 about_webc_source_label,translate,Source text,Strotr potr,1.4 English-edition UI; translate.
-about_webc_build_label,keep English,Build source,,1.4 English-edition UI; translate.
+about_webc_build_label,deferred,Build source,,1.4 English-edition UI; translate.
 about_webc_build_meta,keep English,complete.json,,File name; keep English.
 about_webc_note,translate,"Choose it in Settings, under Bible translation. Chapter and verse numbering follows this source and can differ from the Konkani edition; bookmarks are best effort across editions.","Settings-a khala, Povitr Pustokachi Bhaxantor-a khala vinchun kadd. Avesvoram ani volli hea strota uparant yeta ani Konkani bhaxantora poros veglo asum yeta; Bookmark bhaxantoram modem veggle asunk xokta.",1.4 English-edition UI; translate.
 about_dra_title,keep English,Douay-Rheims 1899,,Edition name; keep English.
 about_dra_subtitle,keep English,American Edition 1899 · public domain,,Licence wording; keep English.
 about_dra_lead,translate,"The Douay-Rheims Bible, American Edition of 1899, is a complete Bible in English — 73 books — translated from the Latin Vulgate, and is in the public domain.","""The Douay-Rheims Bible, American Edition of 1899"", English-ant ek purnn Bible asa — 73 books — ""Latin Vulgate""-antlean bhaxantor kela, ani to bhovxik ksetrant asa.",1.4 English-edition UI; translate.
-about_dra_body,keep English,"The app redistributes the text unmodified, with HTML formatting only. The translation follows the Latin Vulgate rather than the Hebrew text, so psalm and verse numbers can differ from the Konkani edition: Psalm 22 here is Psalm 23 in Hebrew-numbered Bibles.",,1.4 disclosure; translate in a follow-up.
+about_dra_body,deferred,"The app redistributes the text unmodified, with HTML formatting only. The translation follows the Latin Vulgate rather than the Hebrew text, so psalm and verse numbers can differ from the Konkani edition: Psalm 22 here is Psalm 23 in Hebrew-numbered Bibles.",,1.4 disclosure; translate in a follow-up.
 about_dra_licence_label,translate,LICENCE,PORVANGI-POTR,1.4 English-edition UI; translate.
 about_dra_licence,keep English,Public domain. No permission is needed to copy or redistribute this text.,,Licence wording; keep English.
 about_dra_attribution,keep English,"Douay-Rheims Bible, American Edition 1899 (engDRA). Source: eBible.org.",,Attribution; keep English.
 about_dra_links_label,translate,SOURCE TEXTS,STROTR POTR,1.4 English-edition UI; translate.
 about_dra_source_label,translate,Source text,Strotr potr,1.4 English-edition UI; translate.
-about_dra_build_label,keep English,Build source,,1.4 English-edition UI; translate.
+about_dra_build_label,deferred,Build source,,1.4 English-edition UI; translate.
 about_dra_build_meta,keep English,complete.json,,File name; keep English.
 about_dra_note,translate,"Choose it in Settings, under Bible translation. Bookmarks are best effort across editions, because the numbering can differ.","Settings-a khala, Povitr Pustokachi Bhaxantor-a khala vinchun kadd. Kromakam veggle asunk xokta dekhun bookmark bhaxantoram modem veggle asunk xokta.",1.4 English-edition UI; translate.
-about_xrefs_title,keep English,Cross-references,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_subtitle,keep English,OpenBible.info · CC BY 4.0,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_lead,keep English,"The app bundles about 344,000 verse-to-verse cross-references compiled by OpenBible.info, drawn primarily from the public-domain Treasury of Scripture Knowledge and refined by reader votes.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_body,keep English,"The dataset covers the 66-book Protestant canon and is expressed in the KJV (Hebrew) versification. References resolve against the edition you are reading; where an edition numbers chapters differently — the Douay-Rheims Vulgate psalms, or the Greek additions in Esther and Daniel — a reference resolves when the address exists in that edition and is skipped silently when it does not. The seven deuterocanonical books are linked only through a small set of annotations curated by this project, since no open dataset covers them.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_licence_label,keep English,LICENCE,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_licence,keep English,CC BY 4.0. You are free to share and adapt the data with attribution. No Bible text is included in the dataset — only the reference links and vote counts.,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_attribution,keep English,"Cross-reference data from OpenBible.info (openbible.info/labs/cross-references), used under CC BY 4.0.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_curated_licence,keep English,"Deuterocanon annotations: CC0 1.0, authored for this project. They carry a fixed relevance weight above the voted links.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_curated_attribution,keep English,"Deuterocanon cross-reference annotations curated by the PovitrPustok project, released under CC0 1.0.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_links_label,keep English,SOURCE DATA,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_source_label,keep English,Project page,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_data_label,keep English,Data download,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_data_meta,keep English,CC BY 4.0 · source date 2026-11-30,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-about_xrefs_note,keep English,"Votes rank the links, they do not prove them: a reference with few votes may still be loose. Treat the list as a study aid, not a commentary.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_verses,keep English,Related verses,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_title,keep English,Related verses,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_loading,keep English,Loading cross-references…,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_empty,keep English,No cross-references for this verse.,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_filter_all,keep English,All,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_filter_cross,keep English,NT ↔ OT,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_filter_empty,keep English,No cross-testament references for this verse.,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_related_votes,keep English,%1$d votes,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_parallel_title,keep English,Parallel passages,,1.4 parallel passages; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_parallel_empty,keep English,No parallel passages for this section.,,1.4 parallel passages; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
-reader_add_note,keep English,Add note,,S1-12 reader note/highlight UI; keep English pending the developer's manual Romi pass (do not machine-translate).
-reader_edit_note,keep English,Edit note,,S1-12; same lane.
-reader_note_hint,keep English,Write a note about this verse…,,S1-12; same lane.
-reader_note_save,keep English,Save note,,S1-12; same lane.
-reader_note_delete,keep English,Delete note,,S1-12; same lane.
-reader_note_tags,keep English,Tags,,S1-12; same lane.
-reader_note_tags_empty,keep English,No tags yet — add one below.,,S1-12; same lane.
-reader_note_new_tag_hint,keep English,New tag name,,S1-12; same lane.
-reader_note_add_tag,keep English,Add,,S1-12; same lane.
-reader_note_saved,keep English,%1$s %2$d:%3$d — note saved,,S1-12; placeholders are reference parts.
-reader_note_deleted,keep English,%1$s %2$d:%3$d — note deleted,,S1-12; placeholders are reference parts.
-reader_highlight,keep English,Highlight,,S1-12; same lane.
-reader_change_highlight,keep English,Change highlight,,S1-12; same lane.
-reader_highlight_title,keep English,Highlight,,S1-12; sheet title.
-reader_remove_highlight,keep English,Remove highlight,,"S1-12; destructive, has Undo."
-reader_highlight_purple,keep English,Purple highlight,,S1-12; content description.
-reader_highlight_pink,keep English,Pink highlight,,S1-12; content description.
-reader_highlight_green,keep English,Green highlight,,S1-12; content description.
-reader_highlight_orange,keep English,Orange highlight,,S1-12; content description.
-reader_highlight_removed,keep English,%1$s %2$d:%3$d — highlight removed,,S1-12; placeholders are reference parts.
-reader_undo,keep English,Undo,,S1-12 generic snackbar action.
-reader_verse_state_highlighted,keep English,Highlighted,,S1-12 TalkBack state.
-reader_verse_state_note,keep English,Has note,,S1-12 TalkBack state.
-notes_title,keep English,Notes,,S1-12 Notes screen.
-notes_empty,keep English,No notes yet,,S1-12.
-notes_empty_body,keep English,Long-press a verse while reading and choose Add note.,,S1-12.
-notes_browse_books,keep English,Browse books,,S1-12; empty-state action.
-notes_remove,keep English,Delete note,,S1-12; row delete content description.
-notes_deleted,keep English,%1$s %2$d:%3$d — note deleted,,S1-12; placeholders are reference parts.
-notes_undo,keep English,Undo,,S1-12 snackbar action.
-notes_search_hint,keep English,Search notes and tags,,S1-12.
-notes_filter_all,keep English,All,,S1-12 filter chip.
-notes_empty_filtered,keep English,No notes match this filter.,,S1-12.
-home_notes,keep English,Notes,,S1-12 More hub row title.
-home_subtitle_notes,keep English,your verse notes,,S1-12 More hub row subtitle.
-settings_section_data,keep English,DATA,,S1-13 DATA section label.
-settings_data_caption,keep English,"Backups include bookmarks, notes, highlights and your reading position, never the Bible text. Keep the file somewhere safe.",,S1-13 backup scope; the corpus is never exported.
-settings_data_export_title,keep English,Export data,,S1-13 export row title.
-settings_data_export_subtitle,keep English,Save a backup file.,,S1-13 export row subtitle.
-settings_data_import_title,keep English,Import data,,S1-13 import row title.
-settings_data_import_subtitle,keep English,Merge a backup file saved by this app.,,S1-13 import row subtitle.
-settings_data_exporting,keep English,Saving backup…,,"S1-13 busy status, announced in a polite live region."
-settings_data_importing,keep English,Merging backup…,,"S1-13 busy status, announced in a polite live region."
-settings_data_export_saved,keep English,Backup saved.,,S1-13 export snackbar.
-settings_data_export_failed,keep English,The backup could not be saved.,,S1-13 export snackbar.
-settings_data_import_confirm_title,keep English,Merge this backup?,,S1-13 merge confirmation title.
-settings_data_import_confirm_body,keep English,"This adds the backup's bookmarks, notes, highlights and reading position. Entries newer than the ones on this device replace them, including deletions; items not in the backup are left alone.",,"S1-13 merge confirmation body: newer wins, never a replace."
-settings_data_import_confirm_action,keep English,Merge,,S1-13 merge confirmation action.
-settings_data_cancel,keep English,Cancel,,S1-13 merge confirmation dismissal.
-settings_data_import_done_title,keep English,Backup merged,,S1-13 merge summary title.
-settings_data_import_done_added,keep English,Added: %1$d,,S1-13 merge summary; count.
-settings_data_import_done_updated,keep English,Updated: %1$d,,S1-13 merge summary; count.
-settings_data_import_done_unchanged,keep English,Already up to date: %1$d,,S1-13 merge summary; count.
-settings_data_import_done_position_note,keep English,The reading position counts as one entry.,,S1-13 merge summary: the counters include the reading-state row.
-settings_data_import_done_collisions,keep English,Conflicting entries skipped: %1$d,,S1-13 merge summary; only shown when a local anchor already exists.
-settings_data_import_done_joins_skipped,keep English,Tag links skipped: %1$d,,S1-13 merge summary; only shown when endpoints are missing.
-settings_data_import_done_close,keep English,Done,,S1-13 merge summary dismissal.
-settings_data_import_failed_title,keep English,Import failed,,S1-13 failure dialog title.
-settings_data_import_failed_body,keep English,The backup could not be read. Nothing on this device was changed.,,S1-13 failure dialog; the merge is transactional.
-settings_data_import_failed_close,keep English,Close,,S1-13 failure dialog dismissal.
-search_testament_label,keep English,Testament,,S1-14; Search stays English (outside the 1.3.1 Romi scope).
-search_testament_all,keep English,All testaments,,S1-14; Search stays English.
-search_testament_old,keep English,Old Testament,,S1-14; Search stays English.
-search_testament_new,keep English,New Testament,,S1-14; Search stays English.
-search_history_title,keep English,RECENT SEARCHES,,S1-14; Search stays English.
-search_history_clear,keep English,Clear all,,S1-14; Search stays English.
+about_xrefs_title,deferred,Cross-references,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_subtitle,deferred,OpenBible.info · CC BY 4.0,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_lead,deferred,"The app bundles about 344,000 verse-to-verse cross-references compiled by OpenBible.info, drawn primarily from the public-domain Treasury of Scripture Knowledge and refined by reader votes.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_body,deferred,"The dataset covers the 66-book Protestant canon and is expressed in the KJV (Hebrew) versification. References resolve against the edition you are reading; where an edition numbers chapters differently — the Douay-Rheims Vulgate psalms, or the Greek additions in Esther and Daniel — a reference resolves when the address exists in that edition and is skipped silently when it does not. The seven deuterocanonical books are linked only through a small set of annotations curated by this project, since no open dataset covers them.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_licence_label,deferred,LICENCE,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_licence,deferred,CC BY 4.0. You are free to share and adapt the data with attribution. No Bible text is included in the dataset — only the reference links and vote counts.,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_attribution,deferred,"Cross-reference data from OpenBible.info (openbible.info/labs/cross-references), used under CC BY 4.0.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_curated_licence,deferred,"Deuterocanon annotations: CC0 1.0, authored for this project. They carry a fixed relevance weight above the voted links.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_curated_attribution,deferred,"Deuterocanon cross-reference annotations curated by the PovitrPustok project, released under CC0 1.0.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_links_label,deferred,SOURCE DATA,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_source_label,deferred,Project page,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_data_label,deferred,Data download,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_data_meta,deferred,CC BY 4.0 · source date 2026-11-30,,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+about_xrefs_note,deferred,"Votes rank the links, they do not prove them: a reference with few votes may still be loose. Treat the list as a study aid, not a commentary.",,1.4 xrefs disclosure; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_verses,deferred,Related verses,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_title,deferred,Related verses,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_loading,deferred,Loading cross-references…,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_empty,deferred,No cross-references for this verse.,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_filter_all,deferred,All,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_filter_cross,deferred,NT ↔ OT,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_filter_empty,deferred,No cross-testament references for this verse.,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_related_votes,deferred,%1$d votes,,1.4 related-verses panel; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_parallel_title,deferred,Parallel passages,,1.4 parallel passages; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_parallel_empty,deferred,No parallel passages for this section.,,1.4 parallel passages; keep English pending the developer's manual Romi pass (added 2026-12-05; do not machine-translate).
+reader_add_note,deferred,Add note,,S1-12 reader note/highlight UI; keep English pending the developer's manual Romi pass (do not machine-translate).
+reader_edit_note,deferred,Edit note,,S1-12; same lane.
+reader_note_hint,deferred,Write a note about this verse…,,S1-12; same lane.
+reader_note_save,deferred,Save note,,S1-12; same lane.
+reader_note_delete,deferred,Delete note,,S1-12; same lane.
+reader_note_tags,deferred,Tags,,S1-12; same lane.
+reader_note_tags_empty,deferred,No tags yet — add one below.,,S1-12; same lane.
+reader_note_new_tag_hint,deferred,New tag name,,S1-12; same lane.
+reader_note_add_tag,deferred,Add,,S1-12; same lane.
+reader_note_saved,deferred,%1$s %2$d:%3$d — note saved,,S1-12; placeholders are reference parts.
+reader_note_deleted,deferred,%1$s %2$d:%3$d — note deleted,,S1-12; placeholders are reference parts.
+reader_highlight,deferred,Highlight,,S1-12; same lane.
+reader_change_highlight,deferred,Change highlight,,S1-12; same lane.
+reader_highlight_title,deferred,Highlight,,S1-12; sheet title.
+reader_remove_highlight,deferred,Remove highlight,,"S1-12; destructive, has Undo."
+reader_highlight_purple,deferred,Purple highlight,,S1-12; content description.
+reader_highlight_pink,deferred,Pink highlight,,S1-12; content description.
+reader_highlight_green,deferred,Green highlight,,S1-12; content description.
+reader_highlight_orange,deferred,Orange highlight,,S1-12; content description.
+reader_highlight_removed,deferred,%1$s %2$d:%3$d — highlight removed,,S1-12; placeholders are reference parts.
+reader_undo,deferred,Undo,,S1-12 generic snackbar action.
+reader_verse_state_highlighted,deferred,Highlighted,,S1-12 TalkBack state.
+reader_verse_state_note,deferred,Has note,,S1-12 TalkBack state.
+notes_title,deferred,Notes,,S1-12 Notes screen.
+notes_empty,deferred,No notes yet,,S1-12.
+notes_empty_body,deferred,Long-press a verse while reading and choose Add note.,,S1-12.
+notes_browse_books,deferred,Browse books,,S1-12; empty-state action.
+notes_remove,deferred,Delete note,,S1-12; row delete content description.
+notes_deleted,deferred,%1$s %2$d:%3$d — note deleted,,S1-12; placeholders are reference parts.
+notes_undo,deferred,Undo,,S1-12 snackbar action.
+notes_search_hint,deferred,Search notes and tags,,S1-12.
+notes_filter_all,deferred,All,,S1-12 filter chip.
+notes_empty_filtered,deferred,No notes match this filter.,,S1-12.
+home_notes,deferred,Notes,,S1-12 More hub row title.
+home_subtitle_notes,deferred,your verse notes,,S1-12 More hub row subtitle.
+settings_section_data,deferred,DATA,,S1-13 DATA section label.
+settings_data_caption,deferred,"Backups include bookmarks, notes, highlights and your reading position, never the Bible text. Keep the file somewhere safe.",,S1-13 backup scope; the corpus is never exported.
+settings_data_export_title,deferred,Export data,,S1-13 export row title.
+settings_data_export_subtitle,deferred,Save a backup file.,,S1-13 export row subtitle.
+settings_data_import_title,deferred,Import data,,S1-13 import row title.
+settings_data_import_subtitle,deferred,Merge a backup file saved by this app.,,S1-13 import row subtitle.
+settings_data_exporting,deferred,Saving backup…,,"S1-13 busy status, announced in a polite live region."
+settings_data_importing,deferred,Merging backup…,,"S1-13 busy status, announced in a polite live region."
+settings_data_export_saved,deferred,Backup saved.,,S1-13 export snackbar.
+settings_data_export_failed,deferred,The backup could not be saved.,,S1-13 export snackbar.
+settings_data_import_confirm_title,deferred,Merge this backup?,,S1-13 merge confirmation title.
+settings_data_import_confirm_body,deferred,"This adds the backup's bookmarks, notes, highlights and reading position. Entries newer than the ones on this device replace them, including deletions; items not in the backup are left alone.",,"S1-13 merge confirmation body: newer wins, never a replace."
+settings_data_import_confirm_action,deferred,Merge,,S1-13 merge confirmation action.
+settings_data_cancel,deferred,Cancel,,S1-13 merge confirmation dismissal.
+settings_data_import_done_title,deferred,Backup merged,,S1-13 merge summary title.
+settings_data_import_done_added,deferred,Added: %1$d,,S1-13 merge summary; count.
+settings_data_import_done_updated,deferred,Updated: %1$d,,S1-13 merge summary; count.
+settings_data_import_done_unchanged,deferred,Already up to date: %1$d,,S1-13 merge summary; count.
+settings_data_import_done_position_note,deferred,The reading position counts as one entry.,,S1-13 merge summary: the counters include the reading-state row.
+settings_data_import_done_collisions,deferred,Conflicting entries skipped: %1$d,,S1-13 merge summary; only shown when a local anchor already exists.
+settings_data_import_done_joins_skipped,deferred,Tag links skipped: %1$d,,S1-13 merge summary; only shown when endpoints are missing.
+settings_data_import_done_close,deferred,Done,,S1-13 merge summary dismissal.
+settings_data_import_failed_title,deferred,Import failed,,S1-13 failure dialog title.
+settings_data_import_failed_body,deferred,The backup could not be read. Nothing on this device was changed.,,S1-13 failure dialog; the merge is transactional.
+settings_data_import_failed_close,deferred,Close,,S1-13 failure dialog dismissal.
+search_testament_label,deferred,Testament,,S1-14; Search stays English (outside the 1.3.1 Romi scope).
+search_testament_all,deferred,All testaments,,S1-14; Search stays English.
+search_testament_old,deferred,Old Testament,,S1-14; Search stays English.
+search_testament_new,deferred,New Testament,,S1-14; Search stays English.
+search_history_title,deferred,RECENT SEARCHES,,S1-14; Search stays English.
+search_history_clear,deferred,Clear all,,S1-14; Search stays English.

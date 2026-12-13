@@ -55,7 +55,11 @@ lists `en` then `kok-Latn`, and the manifest wires the AppCompat
 choice, so the in-app control and Android's per-app language screen stay in
 step. The generated locale is complete — every default string is emitted, with
 the English text as the explicit fallback — and the worksheet in
-`docs/translations/` is the source of truth.
+`docs/translations/` is the source of truth. Its `scope` column distinguishes
+`translate`, `deferred` (English ships now; a future manual Romi pass) and
+`keep English` (deliberate legal, attribution and proper-name text), so the
+future worklist is recorded without claiming the deferred strings are
+translated.
 
 ## Addressable rendering (1.4)
 

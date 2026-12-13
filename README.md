@@ -184,11 +184,11 @@ and scope rules live in `docs/translations/`; the generator is
 `tools/translations/generate_romi_strings.py`; the locale is `b+kok+Latn`, with English
 fallback for any key without a Romi value. Settings > **APP LANGUAGE** switches between English and
 Konkani (Romi) without leaving the app; Android's per-app language screen remains a second entry
-point. The **BIBLE TRANSLATION** control, the two English-edition About pages and the
-reader/study features of 1.4 are covered by the Romi translation; the cross-reference,
-parallel-passage, notes, highlights and data/backup strings added since 1.4.0 still render the
-English fallback until the worksheet gains Romi cells for them (keep-English, pending the manual
-pass).
+point. The **BIBLE TRANSLATION** control, the two English-edition About leads and the 1.4
+English-edition labels that are in the Romi scope are translated. The cross-reference,
+parallel-passage, notes, highlights, search-filter and data/backup strings added since 1.4.0 are
+recorded as `deferred` in the worksheet: English ships as the explicit fallback, and a future
+manual Romi pass can take them up without machine translation.
 
 ---
 
