@@ -283,7 +283,7 @@ DRA follows Vulgate numbering). Edition tests: `BibleEditionTest`,
 `AssetBibleDatabaseProviderEditionTest`, `BibleRepositoryEditionTest`,
 `EditionManifestTest`, `BibleSearchRepositoryTest`.
 
-### Search (S1-14)
+### Search (S1-14, S1-15)
 
 `BibleSearchQueryParser` turns raw input into a safe FTS5 expression: a
 double-quoted run becomes one phrase, bare words are ANDed, an unclosed quote
@@ -310,8 +310,30 @@ group keeps the historical substring test, while a multi-token phrase requires
 a contiguous, ordered token sequence with the same case/diacritic folding as
 unicode61. `dil'lo`, edge punctuation and quoted phrases therefore work
 offline. The instrumented suite checks a filtered phrase search over the WEBC
-Psalms (five runs, 95th percentile under a 5 s guard); S1-15 extends the
-normalization to Romi spelling variants.
+Psalms (five runs, 95th percentile under a 5 s guard).
+
+**Romi tolerance (S1-15).** `RomiSearchText` is the single normalization for
+all three consumers (query parser, scan matcher, snippet locator): NFD, every
+combining mark removed, lowercase, curly apostrophes folded to ASCII. The
+corpus index already behaves this way through unicode61 `remove_diacritics`;
+the object makes the scan fallback and snippet window agree instead of keeping
+their own copies. On top of that, a closed `VARIANT_STEMS` list equates the
+Romi spellings `pustok`/`pustak` and `konknni`/`konkani`; the stem is replaced
+at the start of a token and the suffix is preserved, so `Pustakachem` matches
+`Pustokachem`. The parser emits a one-token OR group for a bare variant
+(`("pustak" OR "pustok")`) and the cross-product of variant phrases for a
+quoted run, capped at eight combinations (above the cap the user's phrase is
+left unexpanded). `ScanQueryMatcher` parses those one-level groups as
+alternatives of one term, and `SnippetBuilder.termsFrom` collects only quoted
+content, so `OR`/parentheses never become snippet terms. There is no edit
+distance and no general vowel folding: unrelated words cannot collide, and the
+existing one-token scan substring quirk is unchanged. The FTS index and
+tokenizer are untouched; expansion is query-side, so FTS5 keeps its normal
+phrase/AND/OR semantics. The golden fixture
+(`app/src/test/resources/search/romi-golden-queries.json`) runs every
+documented case through the real parser into the scan fallback and the snippet
+locator; a corpus-backed fallback test and a device test pin `Pustak`/`Pustok`
+and `sorg`/`sôrg` against real verses.
 
 ## Cross-references (1.4)
 
