@@ -113,4 +113,40 @@ class BibleSearchQueryParserTest {
         assertFalse("no reference parsing in this phase", expression!!.startsWith("("))
         assertTrue(expression.contains("\"james\"", ignoreCase = true) || expression.contains("\"James\""))
     }
+
+    @Test
+    fun documented_romi_spelling_variants_expand_to_or_groups() {
+        assertEquals("(\"pustak\" OR \"pustok\")", parser.parse("Pustak"))
+        assertEquals("(\"pustok\" OR \"pustak\")", parser.parse("Pustok"))
+        assertEquals("(\"konkani\" OR \"konknni\")", parser.parse("Konkani"))
+        // An inflected form keeps its suffix.
+        assertEquals("(\"pustakachem\" OR \"pustokachem\")", parser.parse("Pustakachem"))
+        // A word outside the documented list is untouched.
+        assertEquals("\"Sorg\"", parser.parse("Sorg"))
+    }
+
+    @Test
+    fun variant_phrases_expand_as_a_cross_product() {
+        assertEquals(
+            "(\"Devan pustak\" OR \"Devan pustok\")",
+            parser.parse("\"Devan Pustak\"")
+        )
+        assertEquals(
+            "(\"pustak Devan\" OR \"pustok Devan\")",
+            parser.parse("\"Pustak Devan\"")
+        )
+    }
+
+    @Test
+    fun variant_expansion_keeps_the_and_structure() {
+        assertEquals("\"dev\" (\"pustak\" OR \"pustok\")", parser.parse("dev Pustak"))
+    }
+
+    @Test
+    fun a_pathological_phrase_is_left_unexpanded_at_the_combination_cap() {
+        // Four variant words would be 2^4 combinations; the parser keeps the
+        // user's phrase instead of emitting an unbounded expression.
+        val phrase = "\"Pustak Pustok Pustak Pustok\""
+        assertEquals(phrase, parser.parse(phrase))
+    }
 }

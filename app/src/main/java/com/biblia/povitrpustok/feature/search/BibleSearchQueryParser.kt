@@ -1,11 +1,12 @@
 package com.biblia.povitrpustok.feature.search
 
+import com.biblia.povitrpustok.core.database.RomiSearchText
 import java.util.Locale
 import javax.inject.Inject
 
 /**
  * Prepares raw user input for FTS5 MATCH (implementation plan §24; S1-14
- * phrase support).
+ * phrase support; S1-15 Romi variant tolerance).
  *
  * Exact transformation:
  *  1. trim surrounding whitespace and collapse runs of whitespace;
@@ -21,7 +22,16 @@ import javax.inject.Inject
  *     pre-S1-14 behaviour for `hel"lo`;
  *  7. a bare `and`/`or`/`not` is dropped (FTS boolean words are not a user
  *     feature here), while a quoted `"and"` stays a literal phrase — both
- *     search paths therefore treat the words identically.
+ *     search paths therefore treat the words identically;
+ *  8. a documented Romi spelling variant expands to an OR group of phrases,
+ *     e.g. `Pustak` becomes `("pustak" OR "pustok")`; inside a quoted phrase
+ *     the expansion is a cross-product of the words' alternatives, capped so
+ *     a pathological input cannot produce a huge expression.
+ *
+ * Diacritics and curly apostrophes need no expansion here: the corpus FTS5
+ * tokenizer folds them, and the scan fallback uses [RomiSearchText]. The
+ * index and tokenizer are untouched — expansion is query-side, so FTS5
+ * keeps its normal phrase/AND/OR semantics.
  *
  * This makes malformed FTS syntax from user input impossible: stray quotes,
  * `*`, `:`, parentheses, `^` and `-` lose their special meaning inside phrase
@@ -29,11 +39,6 @@ import javax.inject.Inject
  * token boundary; a quote inside a word is simply dropped. `James 1:5` is
  * deliberately treated as an ordinary multi-term query (no reference parsing
  * in this phase).
- *
- * No custom Unicode normalization: the corpus FTS5 build uses unicode61 with
- * remove_diacritics, so accented and unaccented terms already match
- * interchangeably (verified against the real databases). S1-15 widens this
- * for Romi variants on both the FTS5 and scan paths.
  */
 class BibleSearchQueryParser @Inject constructor() {
 
@@ -48,7 +53,69 @@ class BibleSearchQueryParser @Inject constructor() {
                 term.quoted || term.text.lowercase(Locale.ROOT) !in OPERATORS
             }
         if (terms.isEmpty()) return null
-        return terms.joinToString(separator = " ") { "\"${it.text}\"" }
+        return terms.joinToString(separator = " ") { expressionFor(it) }
+    }
+
+    private fun expressionFor(term: Term): String =
+        if (term.quoted) quotedExpression(term.text) else bareExpression(term.text)
+
+    /** A bare word is one phrase; a variant becomes a one-token OR group. */
+    private fun bareExpression(text: String): String {
+        val trimmed = text.trim { char -> !char.isLetterOrDigit() }
+        val normalized = RomiSearchText.normalize(trimmed)
+        if (normalized.isEmpty()) return "\"$text\""
+        val variants = RomiSearchText.variants(normalized)
+        if (variants.size == 1) return "\"$text\""
+        return alternativesExpression(variants)
+    }
+
+    /**
+     * A quoted phrase keeps its phrase semantics; when any word has a
+     * documented variant, the phrase expands to the cross-product of its
+     * words' alternatives (bounded by [MAX_VARIANT_COMBINATIONS]).
+     */
+    private fun quotedExpression(text: String): String {
+        val words = WORD.findAll(text).map { it.value }.toList()
+        if (words.isEmpty()) return "\"$text\""
+        val combinations = combinations(words.map(::formsFor))
+        if (combinations.size == 1) return "\"$text\""
+        return alternativesExpression(combinations.map { it.joinToString(" ") })
+    }
+
+    /**
+     * The spellings of one phrase word: the user's spelling when it has no
+     * documented variant, otherwise the normalized variant forms.
+     */
+    private fun formsFor(word: String): List<String> {
+        val normalized = RomiSearchText.normalize(word)
+        if (normalized.isEmpty()) return listOf(word)
+        val variants = RomiSearchText.variants(normalized)
+        return if (variants.size == 1) listOf(word) else variants
+    }
+
+    private fun alternativesExpression(alternatives: List<String>): String =
+        alternatives.joinToString(separator = " OR ", prefix = "(", postfix = ")") {
+            "\"$it\""
+        }
+
+    /**
+     * Cartesian product of the words' forms. Above the cap the phrase is left
+     * unexpanded instead of emitting an unbounded expression; a single
+     * combination is emitted as the original phrase text by the caller.
+     */
+    private fun combinations(formsPerWord: List<List<String>>): List<List<String>> {
+        var total = 1L
+        for (forms in formsPerWord) {
+            total *= forms.size
+            if (total > MAX_VARIANT_COMBINATIONS) {
+                return listOf(formsPerWord.map { it.first() })
+            }
+        }
+        var result = listOf(emptyList<String>())
+        for (forms in formsPerWord) {
+            result = result.flatMap { prefix -> forms.map { prefix + it } }
+        }
+        return result
     }
 
     /**
@@ -86,6 +153,10 @@ class BibleSearchQueryParser @Inject constructor() {
 
     private companion object {
         val WHITESPACE_REGEX = Regex("\\s+")
+        val WORD = Regex("[\\p{L}\\p{N}]+")
         val OPERATORS = setOf("or", "and", "not")
+
+        /** Phrase combinations above this are left unexpanded. */
+        const val MAX_VARIANT_COMBINATIONS = 8
     }
 }

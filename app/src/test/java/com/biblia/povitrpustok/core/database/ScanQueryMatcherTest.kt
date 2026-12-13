@@ -1,5 +1,6 @@
 package com.biblia.povitrpustok.core.database
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -88,5 +89,37 @@ class ScanQueryMatcherTest {
         val groups = ScanQueryMatcher.parse("\"Devan sôrg\"")
         assertTrue(ScanQueryMatcher.matches("Devan sôrg", groups))
         assertFalse(ScanQueryMatcher.matches("Devan ani sôrg", groups))
+    }
+
+    @Test
+    fun documented_romi_variants_match_either_spelling() {
+        val pustak = "(\"pustak\" OR \"pustok\")"
+        assertTrue(matches("Tujea Pustokachem utor", pustak))
+        assertTrue(matches("Barukachem Pustak", pustak))
+        assertTrue(matches("Konknni bhaxa", "(\"konkani\" OR \"konknni\")"))
+        assertFalse(matches("Dev sôrg", pustak))
+    }
+
+    @Test
+    fun an_or_group_is_one_term_with_alternatives() {
+        val terms = ScanQueryMatcher.parse("(\"pustak\" OR \"pustok\")")
+        assertEquals("one term, not two AND terms", 1, terms.size)
+        assertEquals("both spellings are alternatives", 2, terms.single().alternatives.size)
+        assertTrue(ScanQueryMatcher.matches("Pustokachem", terms))
+        assertFalse(ScanQueryMatcher.matches("sôrg", terms))
+    }
+
+    @Test
+    fun an_or_group_combines_with_and_terms() {
+        assertTrue(matches("dev pustok", "dev (\"pustak\" OR \"pustok\")"))
+        assertFalse(matches("dev sôrg", "dev (\"pustak\" OR \"pustok\")"))
+    }
+
+    @Test
+    fun a_variant_phrase_requires_contiguous_words_in_either_spelling() {
+        val phrase = "(\"Devan pustak\" OR \"Devan pustok\")"
+        assertTrue(matches("Devan Pustok rochlo", phrase))
+        assertTrue(matches("Devan Pustak rochlo", phrase))
+        assertFalse(matches("Devan ani Pustok rochlo", phrase))
     }
 }

@@ -1,6 +1,7 @@
 package com.biblia.povitrpustok.data.bible
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,6 +27,28 @@ class SnippetBuilderTest {
         assertEquals(listOf("tujea", "peleacho"), SnippetBuilder.termsFrom("\"tujea peleacho\""))
         // no terms -> empty list
         assertTrue(SnippetBuilder.termsFrom("").isEmpty())
+    }
+
+    @Test
+    fun terms_are_extracted_from_variant_or_groups() {
+        assertEquals(
+            listOf("pustak", "pustok"),
+            SnippetBuilder.termsFrom("(\"pustak\" OR \"pustok\")")
+        )
+        assertEquals(
+            listOf("Devan", "pustak", "pustok"),
+            SnippetBuilder.termsFrom("(\"Devan pustak\" OR \"Devan pustok\")")
+        )
+        // A raw expression's bare operators are grammar, not terms.
+        assertEquals(listOf("a", "b"), SnippetBuilder.termsFrom("\"a\" or \"b\""))
+        assertEquals(listOf("a", "b"), SnippetBuilder.termsFrom("\"a\" AND \"b\""))
+    }
+
+    @Test
+    fun a_variant_group_locates_the_window() {
+        val text = "Survatim Devan sôrg ani prithum rochlim ani tannem Pustokachem utor dilo."
+        val snippet = SnippetBuilder.build(text, "(\"pustak\" OR \"pustok\")", maxLength = 40)
+        assertTrue("the variant window must contain the corpus spelling, got '$snippet'", snippet.contains("Pustok"))
     }
 
     @Test
@@ -72,6 +95,14 @@ class SnippetBuilderTest {
         val text = "Devchem utor dil'lo mhunn"
         val snippet = SnippetBuilder.build(text, "\"dil'lo\"")
         assertTrue(snippet.contains("dil'lo"))
+    }
+
+    @Test
+    fun apostrophe_terms_match_curly_source_text() {
+        // The corpus uses curly apostrophes; the shared Romi normalization
+        // folds them, so the snippet window is found.
+        val text = "Devchem utor dil’lo mhunn"
+        assertNotNull(SnippetBuilder.findFirstMatch(text, listOf("dil'lo")))
     }
 
     @Test

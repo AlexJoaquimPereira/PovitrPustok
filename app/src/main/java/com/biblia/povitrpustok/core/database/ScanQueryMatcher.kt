@@ -1,105 +1,120 @@
 package com.biblia.povitrpustok.core.database
 
-import java.text.Normalizer
-import java.util.Locale
-
 /**
  * Matches one verse's plain text against the FTS expression produced by
- * `BibleSearchQueryParser` (S1-14), for SQLite builds without FTS5.
+ * `BibleSearchQueryParser` (S1-14 phrases; S1-15 Romi variants), for SQLite
+ * builds without FTS5.
  *
- * The expression is parsed into groups:
- *  - each double-quoted run is one group holding its normalized tokens;
- *  - each bare word outside quotes is a one-token group (edge punctuation is
- *    trimmed and a bare FTS operator `or`/`and`/`not` is ignored).
+ * The expression is parsed into [QueryTerm]s. Each term is one user term and
+ * holds its alternatives:
+ *  - a plain term has one alternative holding its normalized tokens;
+ *  - an OR group emitted for a documented Romi variant (`("pustak" OR
+ *    "pustok")`) has one alternative per spelling.
  *
- * The parser drops bare operators from user input as well, so the two search
- * paths agree; a quoted `"and"` is content in both. Booleans are a raw-
- * expression tolerance of the matcher, not a user-facing search feature.
+ * Every term must match the verse; inside a term any alternative may match.
+ * A one-token alternative keeps the historical substring test — that is what
+ * makes `dil'lo` (with either apostrophe) and edge punctuation work against
+ * the corpus. A multi-token alternative is a phrase: its tokens must occur
+ * **contiguously and in order**, mirroring FTS5's phrase semantics;
+ * punctuation between the tokens is ignored, exactly like unicode61. This
+ * means `"Devan sôrg"` matches “Devan, sôrg” but not “Devan ani sôrg”.
  *
- * Every group must occur in the verse. A one-token group keeps the historical
- * substring test — that is what makes `dil'lo` (with either apostrophe) and
- * edge punctuation work against the corpus. A multi-token group is a phrase:
- * its tokens must occur **contiguously and in order**, mirroring FTS5's
- * phrase semantics; punctuation between the tokens is ignored, exactly like
- * unicode61. This means `"Devan sôrg"` matches “Devan, sôrg” but not
- * “Devan ani sôrg”.
- *
- * Normalization is case- and diacritic-insensitive, with curly apostrophes
- * folded to ASCII — the same contract as the FTS5 `remove_diacritics`
- * tokenizer. This object is pure (no SQLite) so the semantics are unit-tested
- * directly; S1-15 widens the normalization for Romi spelling variants.
+ * Normalization is defined once in [RomiSearchText]: case- and
+ * diacritic-insensitive, curly apostrophes folded to ASCII, plus the
+ * documented Romi spelling variants (S1-15). A bare `or`/`and`/`not` outside
+ * quotes is ignored, matching the parser. This object is pure (no SQLite) so
+ * the semantics are unit-tested directly.
  */
 internal object ScanQueryMatcher {
 
-    /** Whether [text] satisfies every group of [query]. Pure text matching. */
+    /** Whether [text] satisfies every term of [query]. Pure text matching. */
     fun matches(text: String, query: String): Boolean = matches(text, parse(query))
 
     /**
      * [matches] with the expression already parsed: the scan visits one verse
      * per row, so the query must not be re-tokenized for every row.
      */
-    fun matches(text: String, groups: List<List<String>>): Boolean {
-        if (groups.isEmpty()) return false
+    fun matches(text: String, terms: List<QueryTerm>): Boolean {
+        if (terms.isEmpty()) return false
 
-        val normalized = normalize(text)
-        // The common case is one-word groups; keep the historical, faster
+        val normalized = RomiSearchText.normalize(text)
+        // The common case is one-word terms; keep the historical, faster
         // substring path and only tokenize when a phrase actually needs it.
-        if (groups.all { it.size == 1 }) {
-            return groups.all { group -> normalized.contains(group.single()) }
+        if (terms.all { term -> term.alternatives.all { it.size == 1 } }) {
+            return terms.all { term ->
+                term.alternatives.any { alternative -> normalized.contains(alternative.single()) }
+            }
         }
 
-        val tokens = tokenize(text)
-        return groups.all { group ->
-            if (group.size == 1) {
-                normalized.contains(group.single())
-            } else {
-                tokens.containsSequence(group)
+        val tokens = RomiSearchText.tokenize(text)
+        return terms.all { term ->
+            term.alternatives.any { alternative ->
+                if (alternative.size == 1) {
+                    normalized.contains(alternative.single())
+                } else {
+                    tokens.containsSequence(alternative)
+                }
             }
         }
     }
 
-    /** The groups of an FTS expression; empty when there is nothing to match. */
-    internal fun parse(query: String): List<List<String>> {
-        val groups = mutableListOf<List<String>>()
-        var cursor = 0
-        for (match in QUOTED.findAll(query)) {
-            addBareWords(query.substring(cursor, match.range.first), groups)
-            val tokens = tokenize(match.groupValues[1])
-            if (tokens.isNotEmpty()) groups += tokens
-            cursor = match.range.last + 1
-        }
-        addBareWords(query.substring(cursor), groups)
-        return groups
-    }
-
-    /** Case- and diacritic-insensitive form, with curly apostrophes folded. */
-    internal fun normalize(value: String): String =
-        Normalizer.normalize(
-            value
-                .replace('\u2018', '\'')
-                .replace('\u2019', '\'')
-                .replace('\u201A', '\'')
-                .replace('\u02BC', '\''),
-            Normalizer.Form.NFD
-        )
-            .replace(COMBINING_MARKS, "")
-            .lowercase(Locale.ROOT)
-
-    /** Word tokens in source order; punctuation and apostrophes separate. */
-    internal fun tokenize(value: String): List<String> =
-        value.split(NON_ALPHANUMERIC)
-            .map(::normalize)
-            .filter { it.isNotEmpty() }
-
-    private fun addBareWords(text: String, groups: MutableList<List<String>>) {
-        text.split(WHITESPACE).forEach { word ->
-            val trimmed = word.trim { char -> !char.isLetterOrDigit() }
-            val normalized = normalize(trimmed)
-            if (normalized.isNotEmpty() && normalized !in FTS_OPERATORS) {
-                groups += listOf(normalized)
+    /** The terms of an FTS expression; empty when there is nothing to match. */
+    internal fun parse(query: String): List<QueryTerm> {
+        val terms = mutableListOf<QueryTerm>()
+        val lexemes = lex(query)
+        var index = 0
+        while (index < lexemes.size) {
+            when (val lexeme = lexemes[index]) {
+                is QueryLexeme.Phrase -> {
+                    phraseAlternative(lexeme.text)?.let { terms += QueryTerm(listOf(it)) }
+                    index++
+                }
+                is QueryLexeme.Word -> {
+                    bareAlternative(lexeme.text)?.let { terms += QueryTerm(listOf(it)) }
+                    index++
+                }
+                QueryLexeme.GroupStart -> {
+                    val alternatives = mutableListOf<List<String>>()
+                    index++
+                    while (index < lexemes.size && lexemes[index] != QueryLexeme.GroupEnd) {
+                        when (val inner = lexemes[index]) {
+                            is QueryLexeme.Phrase ->
+                                phraseAlternative(inner.text)?.let { alternatives += it }
+                            is QueryLexeme.Word ->
+                                bareAlternative(inner.text)?.let { alternatives += it }
+                            else -> Unit // the emitted grammar has no nested groups
+                        }
+                        index++
+                    }
+                    if (index < lexemes.size) index++ // closing ')'
+                    if (alternatives.isNotEmpty()) terms += QueryTerm(alternatives)
+                }
+                QueryLexeme.GroupEnd -> index++ // stray ')'
             }
         }
+        return terms
     }
+
+    private fun phraseAlternative(text: String): List<String>? =
+        RomiSearchText.tokenize(text).takeIf { it.isNotEmpty() }
+
+    private fun bareAlternative(text: String): List<String>? {
+        val trimmed = text.trim { char -> !char.isLetterOrDigit() }
+        if (trimmed.isEmpty()) return null
+        val normalized = RomiSearchText.normalize(trimmed)
+        if (normalized.isEmpty() || normalized in FTS_OPERATORS) return null
+        return listOf(normalized)
+    }
+
+    private fun lex(query: String): List<QueryLexeme> =
+        LEXEME.findAll(query).map { match ->
+            when {
+                match.value.startsWith("\"") -> QueryLexeme.Phrase(match.groupValues[1])
+                match.groupValues[2] == "(" -> QueryLexeme.GroupStart
+                match.groupValues[2] == ")" -> QueryLexeme.GroupEnd
+                else -> QueryLexeme.Word(match.groupValues[3])
+            }
+        }.toList()
 
     private fun List<String>.containsSequence(sequence: List<String>): Boolean {
         if (sequence.size > size) return false
@@ -109,9 +124,24 @@ internal object ScanQueryMatcher {
         return false
     }
 
-    private val WHITESPACE = Regex("\\s+")
-    private val NON_ALPHANUMERIC = Regex("[^\\p{L}\\p{N}]+")
-    private val COMBINING_MARKS = Regex("\\p{M}+")
-    private val QUOTED = Regex("\"([^\"]*)\"")
+    private sealed interface QueryLexeme {
+        data class Phrase(val text: String) : QueryLexeme
+        data class Word(val text: String) : QueryLexeme
+        data object GroupStart : QueryLexeme
+        data object GroupEnd : QueryLexeme
+    }
+
+    private val LEXEME = Regex("\"([^\"]*)\"|([()])|([^\\s()\"]+)")
     private val FTS_OPERATORS = setOf("or", "and", "not")
+}
+
+/**
+ * One user term: every alternative is a normalized token sequence (a phrase).
+ * A plain term has one alternative; a variant-expanded FTS OR group has one
+ * per spelling.
+ */
+internal class QueryTerm(val alternatives: List<List<String>>) {
+    init {
+        require(alternatives.isNotEmpty()) { "a search term needs at least one alternative" }
+    }
 }

@@ -1,7 +1,6 @@
 package com.biblia.povitrpustok.data.bible
 
-import java.text.Normalizer
-import java.util.Locale
+import com.biblia.povitrpustok.core.database.RomiSearchText
 
 /**
  * Portable plain-text result snippet (corrective phase Issue 1).
@@ -35,15 +34,35 @@ object SnippetBuilder {
         return window(text, matchStart, maxLength)
     }
 
-    /** The words inside the quoted phrases of a parser-produced expression. */
-    internal fun termsFrom(expression: String): List<String> =
-        expression
-            .split('"')
-            .filter { it.isNotBlank() }
-            .flatMap { it.split(WHITESPACE) }
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
+    /**
+     * The words inside the quoted phrases of a parser-produced expression.
+     * Text outside quotes contributes bare words as before, but the `(`/`)`
+     * of a variant group and its `OR` are never terms; quoted content is
+     * always content (a quoted `"and"` or `"OR"` is a search word).
+     */
+    internal fun termsFrom(expression: String): List<String> {
+        val terms = mutableListOf<String>()
+        var cursor = 0
+        for (match in QUOTED_RUN.findAll(expression)) {
+            terms += outsideWords(expression.substring(cursor, match.range.first))
+            terms += match.groupValues[1].split(WHITESPACE)
+            cursor = match.range.last + 1
+        }
+        terms += outsideWords(expression.substring(cursor))
+        return terms.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    }
+
+    private fun outsideWords(text: String): List<String> =
+        text.replace("(", " ")
+            .replace(")", " ")
+            .split(WHITESPACE)
+            .filter { it.isNotEmpty() && !isOperator(it) }
+
+    /** Bare FTS boolean words are grammar, never snippet terms. */
+    private fun isOperator(word: String): Boolean =
+        word.equals("or", ignoreCase = true) ||
+            word.equals("and", ignoreCase = true) ||
+            word.equals("not", ignoreCase = true)
 
     /** Earliest match start (original-text index) of any term. */
     internal fun findFirstMatch(text: String, terms: List<String>): Int? {
@@ -73,11 +92,11 @@ object SnippetBuilder {
         return null
     }
 
-    /** Lowercase + strip combining marks (mirrors FTS5 remove_diacritics). */
-    internal fun fold(value: String): String =
-        Normalizer.normalize(value, Normalizer.Form.NFD)
-            .replace(COMBINING_MARKS, "")
-            .lowercase(Locale.ROOT)
+    /**
+     * Lowercase + strip combining marks and fold curly apostrophes, matching
+     * the FTS5 tokenizer and the scan fallback ([RomiSearchText.normalize]).
+     */
+    internal fun fold(value: String): String = RomiSearchText.normalize(value)
 
     /** A ~[maxLength]-char window around the match, broken at word boundaries. */
     internal fun window(text: String, matchStart: Int, maxLength: Int): String {
@@ -109,5 +128,5 @@ object SnippetBuilder {
     private const val DEFAULT_MAX_LENGTH = 120
     private const val ELLIPSIS = "…"
     private val WHITESPACE = Regex("\\s+")
-    private val COMBINING_MARKS = Regex("\\p{M}+")
+    private val QUOTED_RUN = Regex("\"([^\"]*)\"")
 }

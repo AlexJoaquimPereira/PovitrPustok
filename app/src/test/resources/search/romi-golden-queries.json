@@ -1,0 +1,137 @@
+{
+  "description": "S1-15 golden queries: documented Romi normalization and spelling variants, run through BibleSearchQueryParser into the no-FTS5 scan matcher. The corpus FTS5 tokenizer already folds diacritics; these cases pin the shared rule and the curated variant list.",
+  "cases": [
+    {
+      "text": "Devan sôrg ani prithum rochlim.",
+      "query": "sorg",
+      "matches": true,
+      "note": "unaccented query matches the corpus's ô"
+    },
+    {
+      "text": "Devan sôrg ani prithum rochlim.",
+      "query": "sôrg",
+      "matches": true,
+      "note": "accented query folds to the same normalized form"
+    },
+    {
+      "text": "Tãnnem mhaka uzvadd dilo.",
+      "query": "tannem",
+      "matches": true,
+      "note": "ã/a"
+    },
+    {
+      "text": "Êk dis hanv khuxalkaiechem songit aikotalom.",
+      "query": "ek",
+      "matches": true,
+      "note": "ê/e"
+    },
+    {
+      "text": "Montanhã zuzar.",
+      "query": "montanha",
+      "matches": true,
+      "note": "ñ/n and ã/a"
+    },
+    {
+      "text": "França ek zuzar.",
+      "query": "franca",
+      "matches": true,
+      "note": "ç/c"
+    },
+    {
+      "text": "Tujea Pustokachem utor.",
+      "query": "Pustak",
+      "matches": true,
+      "note": "Pustak/Pustok"
+    },
+    {
+      "text": "Barukachem Pustak.",
+      "query": "Pustok",
+      "matches": true,
+      "note": "the variant works in both directions"
+    },
+    {
+      "text": "Pustokachem utor.",
+      "query": "Pustakachem",
+      "matches": true,
+      "note": "an inflected suffix is preserved"
+    },
+    {
+      "text": "Konknni bhaxa.",
+      "query": "Konkani",
+      "matches": true,
+      "note": "Konkani/Konknni"
+    },
+    {
+      "text": "Konkani bhaxa.",
+      "query": "Konknni",
+      "matches": true,
+      "note": "the variant works in both directions"
+    },
+    {
+      "text": "Devchem utor dil’lo.",
+      "query": "dil'lo",
+      "matches": true,
+      "note": "curly apostrophe folds to ASCII"
+    },
+    {
+      "text": "Devan Pustok rochlo.",
+      "query": "\"Devan Pustak\"",
+      "matches": true,
+      "note": "a variant inside a quoted phrase"
+    },
+    {
+      "text": "Devan Pustak rochlo.",
+      "query": "\"Devan Pustok\"",
+      "matches": true,
+      "note": "a variant inside a quoted phrase, reverse"
+    },
+    {
+      "text": "Devan ani Pustok rochlo.",
+      "query": "\"Devan Pustak\"",
+      "matches": false,
+      "note": "phrase words must stay adjacent"
+    },
+    {
+      "text": "Orombak Devan sôrg ani prithum rochlim.",
+      "query": "\"devan sorg\"",
+      "matches": true,
+      "note": "diacritics fold inside a phrase"
+    },
+    {
+      "text": "Orombak Devan sôrg ani prithum rochlim.",
+      "query": "\"devan prithum\"",
+      "matches": false,
+      "note": "a non-contiguous phrase does not match"
+    },
+    {
+      "text": "dev pustak",
+      "query": "dev and pustak",
+      "matches": true,
+      "note": "bare boolean words are dropped and the variant still expands"
+    },
+    {
+      "text": "Dev sôrg.",
+      "query": "Pustak",
+      "matches": false,
+      "note": "a variant must not appear out of nowhere"
+    },
+    {
+      "text": "konknni.",
+      "query": "konkni",
+      "matches": false,
+      "note": "only the documented variant stems expand"
+    },
+    {
+      "text": "pusta.",
+      "query": "pustak",
+      "matches": false,
+      "note": "no open-ended partial-word expansion"
+    },
+    {
+      "text": "pustokar.",
+      "query": "pustak",
+      "matches": true,
+      "note": "documented scan quirk: one-token groups are substring tests"
+    }
+  ]
+}

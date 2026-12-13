@@ -335,8 +335,8 @@ class BibleDatabase internal constructor(
         }
 
     private suspend fun searchWithScan(query: String, limit: Int): List<BibleVerseHit> {
-        val groups = ScanQueryMatcher.parse(query)
-        if (groups.isEmpty()) return emptyList()
+        val terms = ScanQueryMatcher.parse(query)
+        if (terms.isEmpty()) return emptyList()
         return query(
             """
             SELECT v.id, v.chapter_id, c.position, v.chapter_number,
@@ -356,7 +356,7 @@ class BibleDatabase internal constructor(
                     currentCoroutineContext().ensureActive()
                 }
                 scanned++
-                if (ScanQueryMatcher.matches(cursor.getString(6).orEmpty(), groups)) {
+                if (ScanQueryMatcher.matches(cursor.getString(6).orEmpty(), terms)) {
                     hits += cursor.toBibleVerseHit()
                 }
             }
