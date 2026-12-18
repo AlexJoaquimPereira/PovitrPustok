@@ -98,6 +98,9 @@ test-output/
 /AUDIT_REPORT.md
 /TODO.md
 
+# 1.5 calendar-gate research working document (local; deliberately not versioned)
+/CALENDAR_1.5_GATE_OWNER_CHECKLIST.md
+
 # Inert duplicate corpus tree (only app/src/main/assets is packaged)
 /app/src/assets/
 
