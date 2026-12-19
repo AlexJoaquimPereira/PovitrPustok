@@ -478,6 +478,36 @@ calendar pack is regenerated yearly before its expiry. The first bundled pack
 is `goa-calendar-2027` (1.5 calendar-lite); the format and lifecycle are
 documented in [`docs/content-packs.md`](content-packs.md).
 
+## Bundled calendar store (C1-08)
+
+`ContentPackCalendarStore` (`data/calendar`) implements `LiturgicalCalendar`
+(`domain/repository`) over the bundled `calendar` packs. It discovers packs
+through `ContentPackLoader` (manifest and SHA-256 gate), reads `calendar.json`
+lazily on the first query (construction never touches assets or fails on an
+expiring pack), and answers `day(date)` / `range(from, to)` with
+`LiturgicalDayInfo(date, season, colour, rank, celebration, readingsRefs,
+readingsUnavailable, source, verified)`. Queries are synchronous and may do
+asset IO/parsing on the first call (or retry after a failed load), so callers
+dispatch off the main thread. It is read-only and never a network cache — the
+pack is the ordo.
+
+`CalendarPackParser` (`core/calendar`) validates the payload fail-closed:
+strict JSON with no unknown fields, schema version 1, BCP-47 locale, contiguous
+ordered days exactly covering `covers`, declared source ids, validated
+season/colour/rank values, and every reference parsed against the reference
+grammar with a catalog book (or `Psalm`, chapter 1–150). Reading types are
+mapped explicitly, including the Easter Vigil `READING_1`…`READING_8` and
+`PSALM_1`…`PSALM_8` slots added to `ReadingType` (never `OTHER`).
+`readingsUnavailable` requires an empty readings list; available days require at
+least one reading. Reading-set shape is enforced: the standard 3- or 4-reading
+set (first, psalm, optional second, Gospel) or the full 17-slot Easter Vigil
+sequence ending in the Gospel. The store cross-checks payload locale against the
+manifest locale, rejects coverage extending past the manifest expiry, and
+rejects overlapping dates across packs; all failures are typed
+`ContentPackException`s. Queries are synchronous and may perform asset IO on
+the first call (and retry after failure), so callers dispatch off the main
+thread.
+
 ## English TTS boundary
 
 F2-10 adds `core/tts` as a Compose-free seam. `EnglishTextToSpeech` owns one

@@ -1,18 +1,19 @@
 # 1.3.1 Romi UI translation worksheet
 
-Status: refreshed 2026-12-13. The worksheet has **278 rows**:
+Status: refreshed 2026-12-19. The worksheet has **294 rows**:
 
-- **128 `translate` rows — all filled.** The 1.3.1 base plus the 1.4 English-edition UI that
+- **127 `translate` rows — all filled.** The 1.3.1 base plus the 1.4 English-edition UI that
   was translated by hand.
-- **93 `deferred` rows — English for now.** The 1.4 study UI (notes, highlights, export/import,
+- **110 `deferred` rows — English for now.** The 1.4 study UI (notes, highlights, export/import,
   cross-references, related/parallel passages, search filters) plus the two edition "Build
-  source" labels and the DRA disclosure. These are the future manual Romi worklist; their `romi`
+  source" labels, the DRA disclosure, the About API note, and the 16 Easter Vigil reading labels
+  added for the 1.5 calendar pack. These are the future manual Romi worklist; their `romi`
   cells are intentionally empty.
 - **57 `keep English` rows.** Legal/licence/attribution wording, URLs and file names, proper
   names and edition names, and short universal labels. These stay English by decision.
 
-The generated locale is **355 strings (128 translated) plus 2 plurals**; the remaining 227
-strings are explicit English fallbacks (the 150 worksheet `deferred`/`keep English` rows plus the
+The generated locale is **371 strings (127 translated) plus 2 plurals**; the remaining 244
+strings are explicit English fallbacks (the 167 worksheet `deferred`/`keep English` rows plus the
 77 Home/Books/Search/Daily/reference strings that are outside the Romi scope).
 
 ## Choosing the language in the app
@@ -71,6 +72,7 @@ group as follows:
 | Related/parallel passages (1.4) | 10 | `reader_related_verses`, `reader_parallel_title` |
 | Search filters/history (S1-14) | 6 | `search_testament_label`, `search_history_title` |
 | Edition labels/disclosure (1.4) | 3 | `about_webc_build_label`, `about_dra_build_label`, `about_dra_body` |
+| Calendar-lite Easter Vigil labels (1.5) | 16 | `reading_1`…`reading_8`, `reading_psalm_1`…`reading_psalm_8` |
 
 A future pass edits only the `romi` cells, changes those rows' scope to `translate`, and runs
 `python3 tools/translations/generate_romi_strings.py`, `AppLocaleFallbackTest` and the normal

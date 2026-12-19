@@ -501,7 +501,12 @@ expired term, or a checksum mismatch; `RightsRegisterTest` requires a shipped ri
 Packs ship inside the APK and are replaced only by an app update — no remote store, download
 manager, or runtime replacement. The first bundled pack is `goa-calendar-2027` for the 1.5
 calendar-lite work; see [`docs/content-packs.md`](docs/content-packs.md) and
-[`tools/calendar/README.md`](tools/calendar/README.md).
+[`tools/calendar/README.md`](tools/calendar/README.md). `ContentPackCalendarStore` (C1-08)
+reads the bundled calendar pack lazily and answers `day(date)` / `range(from, to)` with
+`LiturgicalDayInfo` rows (season, colour, rank, celebration, typed reading references,
+`readingsUnavailable`, `source`, `verified`); `CalendarPackParser` strictly validates the
+payload and maps the Easter Vigil `READING_1`…`READING_8` / `PSALM_1`…`PSALM_8` reading
+types explicitly.
 
 ---
 

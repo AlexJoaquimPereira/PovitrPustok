@@ -124,6 +124,28 @@ without territory or expiry, an expired term, or a checksum mismatch. Fixtures
 in the same test prove each failure mode. The test does not need the private
 Bible corpus, so it also runs with `-PskipCorpusTests`.
 
+## Runtime loading
+
+`ContentPackCalendarStore` loads every bundled pack with `type: calendar`
+through `ContentPackLoader`, parses its declared `calendar.json` with
+`CalendarPackParser` on the first query, and exposes `day(date)` and
+`range(from, to)` as `LiturgicalDayInfo` rows (season, colour, rank,
+celebration, typed reading references, `readingsUnavailable`, `source`,
+`verified`). Construction is lazy and never reads assets.
+
+Payload validation is fail-closed: schema version 1, contiguous ordered days
+exactly covering `covers`, known season/colour/rank values, declared source
+ids, and parseable catalog references with Psalm chapters in 1–150. Every
+reading type is mapped explicitly, including the Easter Vigil `READING_1`…`READING_8`
+and `PSALM_1`…`PSALM_8` slots (never the `OTHER` fallback);
+`readingsUnavailable: true` requires an empty readings list and an available day
+requires the standard 3- or 4-reading shape (first, psalm, optional second,
+Gospel) or the full 17-slot Easter Vigil sequence. The payload locale must match
+the manifest locale, coverage may not extend past the manifest expiry, and two
+bundled calendar packs may not overlap a date. Queries are synchronous and may
+read/parse APK assets on the first call (retrying after a failed load), so call
+them off the main thread.
+
 ## Current packs
 
 ### `goa-calendar-2027`

@@ -6,6 +6,9 @@ import com.biblia.povitrpustok.core.database.AssetXrefDatabaseProvider
 import com.biblia.povitrpustok.core.database.BibleAssetSource
 import com.biblia.povitrpustok.core.database.BibleDatabaseProvider
 import com.biblia.povitrpustok.core.database.XrefDatabaseProvider
+import com.biblia.povitrpustok.core.pack.AssetContentPackSource
+import com.biblia.povitrpustok.core.pack.ContentPackLoader
+import com.biblia.povitrpustok.core.pack.ContentPackSource
 import com.biblia.povitrpustok.data.app.AnnotationRepositoryImpl
 import com.biblia.povitrpustok.data.app.AppDatabase
 import com.biblia.povitrpustok.data.app.BookmarkRepositoryImpl
@@ -15,6 +18,7 @@ import com.biblia.povitrpustok.data.bible.BookNameRepositoryImpl
 import com.biblia.povitrpustok.data.bible.BibleSearchRepositoryImpl
 import com.biblia.povitrpustok.data.bible.BookTitleRepositoryImpl
 import com.biblia.povitrpustok.data.bible.ScriptureReferenceResolverImpl
+import com.biblia.povitrpustok.data.calendar.ContentPackCalendarStore
 import com.biblia.povitrpustok.data.liturgy.CatholicReadingsApi
 import com.biblia.povitrpustok.data.liturgy.LiturgicalRepositoryImpl
 import com.biblia.povitrpustok.data.xrefs.CrossReferenceRepositoryImpl
@@ -25,6 +29,7 @@ import com.biblia.povitrpustok.domain.repository.BookNameRepository
 import com.biblia.povitrpustok.domain.repository.BookTitleRepository
 import com.biblia.povitrpustok.domain.repository.BookmarkRepository
 import com.biblia.povitrpustok.domain.repository.CrossReferenceRepository
+import com.biblia.povitrpustok.domain.repository.LiturgicalCalendar
 import com.biblia.povitrpustok.domain.repository.LiturgicalRepository
 import com.biblia.povitrpustok.domain.repository.ScriptureReferenceResolver
 import com.biblia.povitrpustok.domain.repository.UserDataTransfer
@@ -163,6 +168,25 @@ object DataModule {
         api: CatholicReadingsApi,
         appDatabase: AppDatabase
     ): LiturgicalRepository = LiturgicalRepositoryImpl(api, appDatabase)
+
+    @Provides
+    @Singleton
+    fun provideContentPackSource(
+        @ApplicationContext context: Context
+    ): ContentPackSource = AssetContentPackSource(context.assets)
+
+    @Provides
+    @Singleton
+    fun provideContentPackLoader(
+        source: ContentPackSource
+    ): ContentPackLoader = ContentPackLoader(source)
+
+    /** C1-08: the bundled calendar pack is the ordo source; never network. */
+    @Provides
+    @Singleton
+    fun provideLiturgicalCalendar(
+        loader: ContentPackLoader
+    ): LiturgicalCalendar = ContentPackCalendarStore(loader)
 
     /** Injectable clock so Daily Reading "today" is deterministic in tests. */
     @Provides

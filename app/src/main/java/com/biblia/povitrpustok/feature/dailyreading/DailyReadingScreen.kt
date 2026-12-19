@@ -871,5 +871,21 @@ private fun ReadingType.labelRes(): Int = when (this) {
     ReadingType.RESPONSORIAL_PSALM -> R.string.reading_psalm
     ReadingType.SECOND_READING -> R.string.reading_second
     ReadingType.GOSPEL -> R.string.reading_gospel
+    ReadingType.READING_1 -> R.string.reading_1
+    ReadingType.READING_2 -> R.string.reading_2
+    ReadingType.READING_3 -> R.string.reading_3
+    ReadingType.READING_4 -> R.string.reading_4
+    ReadingType.READING_5 -> R.string.reading_5
+    ReadingType.READING_6 -> R.string.reading_6
+    ReadingType.READING_7 -> R.string.reading_7
+    ReadingType.READING_8 -> R.string.reading_8
+    ReadingType.PSALM_1 -> R.string.reading_psalm_1
+    ReadingType.PSALM_2 -> R.string.reading_psalm_2
+    ReadingType.PSALM_3 -> R.string.reading_psalm_3
+    ReadingType.PSALM_4 -> R.string.reading_psalm_4
+    ReadingType.PSALM_5 -> R.string.reading_psalm_5
+    ReadingType.PSALM_6 -> R.string.reading_psalm_6
+    ReadingType.PSALM_7 -> R.string.reading_psalm_7
+    ReadingType.PSALM_8 -> R.string.reading_psalm_8
     ReadingType.OTHER -> R.string.reading_other
 }
