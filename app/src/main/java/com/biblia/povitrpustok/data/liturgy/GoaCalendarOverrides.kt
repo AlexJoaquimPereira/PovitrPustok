@@ -6,6 +6,7 @@ package com.biblia.povitrpustok.data.liturgy
 
 import com.biblia.povitrpustok.domain.model.LiturgicalDay
 import com.biblia.povitrpustok.domain.model.LiturgicalReading
+import com.biblia.povitrpustok.domain.model.ReadingType
 import java.time.LocalDate
 
 /**
@@ -14,9 +15,9 @@ import java.time.LocalDate
  * The feed follows the US calendar. On Goan solemnities and feasts it can
  * report a ferial memorial (e.g. St Francis Xavier on 3 December) and the
  * ferial readings, or omit the celebration entirely (St Joseph Vaz on
- * 16 January). These overrides correct the celebration and, where the feed's
- * readings are not the Goan proper, suppress them instead of presenting
- * them as the day's readings.
+ * 16 January). These overrides correct the celebration and either supply the
+ * Goan proper references or explicitly mark them unavailable instead of
+ * presenting the feed's imported or ferial readings as the day's readings.
  *
  * Applied to the network result in the repository and to cache reads in
  * [LiturgicalCacheMapper], so an already cached day is corrected without a
@@ -25,8 +26,11 @@ import java.time.LocalDate
  * Within 2026–2027, fixed celebrations apply every year; the movable US
  * anomalies are year-specific. The feed currently covers only those two years,
  * and the 2026–2027 fixed feasts do not fall on a Sunday. If the feed is
- * extended, add the new year's Ascension Sunday and US Thanksgiving, and
- * re-check Sunday precedence before widening the year guard.
+ * extended, add the new year's US Thanksgiving, and re-check Sunday
+ * precedence before widening the year guard. India/Goa transfer Ascension to
+ * the Seventh Sunday of Easter, so the Seventh Sunday keeps the feed's
+ * Ascension readings while Ascension Thursday is restored (St Matthias in
+ * 2026; a normal Easter weekday in 2027).
  */
 object GoaCalendarOverrides {
 
@@ -98,13 +102,28 @@ object GoaCalendarOverrides {
             readingsUnavailable = true
         )
 
-        // US Ascension is transferred to Sunday, so the feed repeats the
-        // Ascension readings on the Seventh Sunday of Easter. India keeps
-        // Ascension Thursday; suppress the duplicated readings.
-        date == LocalDate.of(2026, 5, 17) ||
-            date == LocalDate.of(2027, 5, 9) -> Override(
-            readings = emptyList(),
-            readingsUnavailable = true
+        // The feed marks Ascension Thursday with the Ascension readings even
+        // though India/Goa transfer Ascension to Sunday. Restore the proper
+        // celebration of the Thursday: in 2026 it is St Matthias (Feast); in
+        // 2027 it is the Thursday of the 6th week of Easter.
+        date == LocalDate.of(2026, 5, 14) -> Override(
+            name = "Saint Matthias, Apostle",
+            type = "FEAST",
+            readings = readings(
+                first = "Acts 1:15-17, 20-26",
+                psalm = "Psalm 113:1b-2, 3-4, 5-6, 7-8",
+                gospel = "John 15:9-17"
+            )
+        )
+
+        date == LocalDate.of(2027, 5, 6) -> Override(
+            name = "Thursday of the 6th week of Easter",
+            type = "FERIA",
+            readings = readings(
+                first = "Acts 18:1-8",
+                psalm = "Psalm 98:1, 2-3ab, 3cd-4",
+                gospel = "John 16:16-20"
+            )
         )
 
         // The feed carries US Thanksgiving readings on the fourth Thursday of
@@ -119,5 +138,17 @@ object GoaCalendarOverrides {
         )
 
         else -> null
+    }
+
+    private fun readings(
+        first: String? = null,
+        psalm: String? = null,
+        second: String? = null,
+        gospel: String? = null
+    ): List<LiturgicalReading> = buildList {
+        first?.let { add(LiturgicalReading(ReadingType.FIRST_READING, it)) }
+        psalm?.let { add(LiturgicalReading(ReadingType.RESPONSORIAL_PSALM, it)) }
+        second?.let { add(LiturgicalReading(ReadingType.SECOND_READING, it)) }
+        gospel?.let { add(LiturgicalReading(ReadingType.GOSPEL, it)) }
     }
 }

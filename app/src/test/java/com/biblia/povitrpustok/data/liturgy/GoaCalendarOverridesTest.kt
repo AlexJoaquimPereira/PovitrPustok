@@ -102,15 +102,75 @@ class GoaCalendarOverridesTest {
     }
 
     @Test
-    fun duplicated_ascension_readings_are_suppressed_on_the_seventh_sunday() {
+    fun ascension_sunday_readings_are_kept_in_india_and_goa() {
+        val ascensionReadings = listOf(
+            LiturgicalReading(ReadingType.FIRST_READING, "Acts 1:1-11"),
+            LiturgicalReading(ReadingType.SECOND_READING, "Ephesians 1:17-23"),
+            LiturgicalReading(ReadingType.GOSPEL, "Matthew 28:16-20")
+        )
         val result = GoaCalendarOverrides.apply(
-            day(LocalDate.of(2026, 5, 17), "7th Sunday of Easter", "SUNDAY")
+            day(LocalDate.of(2026, 5, 17), "7th Sunday of Easter", "SUNDAY", ascensionReadings)
         )
 
         assertEquals("7th Sunday of Easter", result.celebrationName)
         assertEquals("SUNDAY", result.celebrationType)
-        assertTrue(result.readings.isEmpty())
-        assertTrue(result.properReadingsUnavailable)
+        assertEquals(ascensionReadings, result.readings)
+        assertFalse(result.properReadingsUnavailable)
+    }
+
+    @Test
+    fun ascension_sunday_readings_are_kept_in_2027() {
+        val ascensionReadings = listOf(
+            LiturgicalReading(ReadingType.FIRST_READING, "Acts 1:1-11"),
+            LiturgicalReading(ReadingType.SECOND_READING, "Ephesians 1:17-23"),
+            LiturgicalReading(ReadingType.GOSPEL, "Mark 16:15-20")
+        )
+        val result = GoaCalendarOverrides.apply(
+            day(LocalDate.of(2027, 5, 9), "7th Sunday of Easter", "SUNDAY", ascensionReadings)
+        )
+
+        assertEquals("7th Sunday of Easter", result.celebrationName)
+        assertEquals("SUNDAY", result.celebrationType)
+        assertEquals(ascensionReadings, result.readings)
+        assertFalse(result.properReadingsUnavailable)
+    }
+
+    @Test
+    fun ascension_thursday_2026_is_restored_to_saint_matthias() {
+        val result = GoaCalendarOverrides.apply(
+            day(LocalDate.of(2026, 5, 14), "Ascension of the Lord", "SOLEMNITY")
+        )
+
+        assertEquals("Saint Matthias, Apostle", result.celebrationName)
+        assertEquals("FEAST", result.celebrationType)
+        assertEquals(
+            listOf(
+                LiturgicalReading(ReadingType.FIRST_READING, "Acts 1:15-17, 20-26"),
+                LiturgicalReading(ReadingType.RESPONSORIAL_PSALM, "Psalm 113:1b-2, 3-4, 5-6, 7-8"),
+                LiturgicalReading(ReadingType.GOSPEL, "John 15:9-17")
+            ),
+            result.readings
+        )
+        assertFalse(result.properReadingsUnavailable)
+    }
+
+    @Test
+    fun ascension_thursday_2027_is_a_normal_easter_weekday() {
+        val result = GoaCalendarOverrides.apply(
+            day(LocalDate.of(2027, 5, 6), "Ascension of the Lord", "SOLEMNITY")
+        )
+
+        assertEquals("Thursday of the 6th week of Easter", result.celebrationName)
+        assertEquals("FERIA", result.celebrationType)
+        assertEquals(
+            listOf(
+                LiturgicalReading(ReadingType.FIRST_READING, "Acts 18:1-8"),
+                LiturgicalReading(ReadingType.RESPONSORIAL_PSALM, "Psalm 98:1, 2-3ab, 3cd-4"),
+                LiturgicalReading(ReadingType.GOSPEL, "John 16:16-20")
+            ),
+            result.readings
+        )
+        assertFalse(result.properReadingsUnavailable)
     }
 
     @Test
