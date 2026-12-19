@@ -178,8 +178,9 @@ class LiturgicalRepositoryImplTest {
         val networkDay = (first as LiturgicalDayResult.Success).day
         assertEquals("Saint Francis Xavier, Patron of India, Priest", networkDay.celebrationName)
         assertEquals("SOLEMNITY", networkDay.celebrationType)
-        assertTrue(networkDay.properReadingsUnavailable)
-        assertTrue(networkDay.readings.isEmpty())
+        assertFalse(networkDay.properReadingsUnavailable)
+        assertEquals(4, networkDay.readings.size)
+        assertEquals("Jeremiah 1:4-9", networkDay.readings.first().reference)
 
         // The cache stores the raw feed, but every read re-applies the
         // current Goan override (so an old cached row is corrected too).
@@ -187,7 +188,8 @@ class LiturgicalRepositoryImplTest {
         assertTrue(second is LiturgicalDayResult.Success)
         val cachedDay = (second as LiturgicalDayResult.Success).day
         assertEquals("SOLEMNITY", cachedDay.celebrationType)
-        assertTrue(cachedDay.properReadingsUnavailable)
+        assertFalse(cachedDay.properReadingsUnavailable)
+        assertEquals(networkDay.readings, cachedDay.readings)
         assertEquals(1, api.readingsCalls)
     }
 
@@ -205,11 +207,13 @@ class LiturgicalRepositoryImplTest {
         val day = (result as LiturgicalDayResult.Success).day
         assertEquals("Saint Joseph Vaz, Patron of the Archdiocese", day.celebrationName)
         assertEquals("SOLEMNITY", day.celebrationType)
-        assertTrue(day.properReadingsUnavailable)
+        assertFalse(day.properReadingsUnavailable)
+        assertEquals(4, day.readings.size)
+        assertEquals("Luke 10:1-9", day.readings.last().reference)
     }
 
     @Test
-    fun cached_saint_thomas_keeps_his_proper_readings() = runBlocking {
+    fun cached_saint_thomas_uses_the_encoded_proper_readings() = runBlocking {
         val api = FakeApi(
             readings = ReadingsDto(
                 season = "Ordinary Time",
@@ -228,12 +232,14 @@ class LiturgicalRepositoryImplTest {
 
         val first = repository.getLiturgicalDay(date) as LiturgicalDayResult.Success
         assertEquals("SOLEMNITY", first.day.celebrationType)
-        assertEquals(2, first.day.readings.size)
+        assertEquals(4, first.day.readings.size)
+        assertEquals("Acts 10:24-35", first.day.readings.first().reference)
         assertFalse(first.day.properReadingsUnavailable)
 
         val second = repository.getLiturgicalDay(date) as LiturgicalDayResult.Success
         assertEquals("SOLEMNITY", second.day.celebrationType)
-        assertEquals(2, second.day.readings.size)
+        assertEquals(4, second.day.readings.size)
+        assertEquals(first.day.readings, second.day.readings)
         assertFalse(second.day.properReadingsUnavailable)
         assertEquals(1, api.readingsCalls)
     }
@@ -256,7 +262,8 @@ class LiturgicalRepositoryImplTest {
 
         assertTrue(result.refreshFailed)
         assertEquals("SOLEMNITY", result.day.celebrationType)
-        assertTrue(result.day.properReadingsUnavailable)
+        assertFalse(result.day.properReadingsUnavailable)
+        assertEquals(4, result.day.readings.size)
     }
 
     @Test

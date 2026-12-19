@@ -95,7 +95,7 @@ about_api_links_label,keep English,LINKS,,
 about_api_website,keep English,Website,,Proper name/link label; owner decides.
 about_api_repo,keep English,GitHub repository,,Proper name/link label; owner decides.
 about_api_license,keep English,MIT License,,Proper name/link label; owner decides.
-about_api_note,translate,"The feed follows the US calendar. Goan celebrations are corrected locally, and proper readings are not yet bundled with the app.","Ho feed US-achea sevadhormik vorsa pormonnem cholta. Ami Goyche sombhorovnni hatannim bodol'lem asa, punn tanche yogya vachpam hea app-ant ghalunk xoklem na.",Legal/proper name; review before translating.
+about_api_note,deferred,"The feed follows the US calendar. Goan celebrations and their proper reading references are corrected locally.",,Updated 2026-12-19 for encoded Goan proper readings; manual Romi translation pending.
 about_api_reference_label,translate,REFERENCE,SONDHORBH,
 about_api_reference_title,keep English,Universalis Goa,,Proper name/link label; owner decides.
 about_api_reference_body,translate,Used for manual cross-checking only. Nothing from Universalis is bundled in the app or copied into its data.,"Hem fokot hatatlea cross-checking-a khatir vapurla. ""Universalis""-koddlean kitench hea app-ant ghatlem na.",Legal/proper name; review before translating.

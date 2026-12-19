@@ -5,9 +5,12 @@ import com.biblia.povitrpustok.testutil.CorpusAvailabilityRule
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.biblia.povitrpustok.core.database.AssetBibleDatabaseProvider
+import com.biblia.povitrpustok.data.liturgy.GoaCalendarOverrides
+import com.biblia.povitrpustok.domain.model.LiturgicalDay
 import com.biblia.povitrpustok.domain.model.ScriptureResolution
 import com.biblia.povitrpustok.domain.repository.BibleRepository
 import com.biblia.povitrpustok.domain.repository.ScriptureReferenceResolver
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.After
@@ -166,6 +169,43 @@ class ScriptureReferenceLiturgyResolutionTest {
         val lower = resolved("Revelation 11:19a")
         assertEquals("juanvak_prokasovnni", lower.bookId)
         assertEquals(19, lower.verseStart)
+    }
+
+    @Test
+    fun goan_override_proper_references_resolve_against_the_real_corpus() = runBlocking {
+        val dates = listOf(
+            LocalDate.of(2026, 1, 16),
+            LocalDate.of(2026, 2, 4),
+            LocalDate.of(2026, 2, 6),
+            LocalDate.of(2026, 7, 3),
+            LocalDate.of(2026, 10, 1),
+            LocalDate.of(2026, 11, 25),
+            LocalDate.of(2026, 11, 27),
+            LocalDate.of(2026, 12, 3),
+            LocalDate.of(2026, 5, 14),
+            LocalDate.of(2027, 5, 6)
+        )
+        dates.forEach { date ->
+            val readings = GoaCalendarOverrides.apply(
+                LiturgicalDay(
+                    date = date,
+                    season = null,
+                    celebrationName = null,
+                    celebrationType = null,
+                    celebrationDescription = null,
+                    celebrationQuote = null,
+                    readings = emptyList()
+                )
+            ).readings
+            assertTrue("$date must have encoded proper readings", readings.isNotEmpty())
+            readings.forEach { reading ->
+                val result = resolver.resolve(reading.reference)
+                assertTrue(
+                    "$date '${reading.reference}' must resolve in the corpus, was $result",
+                    result is ScriptureResolution.Resolved
+                )
+            }
+        }
     }
 
     @Test
