@@ -474,9 +474,9 @@ calendar territory/expiry, an expired term, or a checksum mismatch.
 
 Packs ship inside the APK and are replaced only by an app update. There is no
 remote store, download manager, resumable download, or runtime replacement; a
-calendar pack is regenerated yearly before its expiry. **No packs ship in
-1.3.0.** The format and lifecycle are documented in
-[`docs/content-packs.md`](content-packs.md).
+calendar pack is regenerated yearly before its expiry. The first bundled pack
+is `goa-calendar-2027` (1.5 calendar-lite); the format and lifecycle are
+documented in [`docs/content-packs.md`](content-packs.md).
 
 ## English TTS boundary
 

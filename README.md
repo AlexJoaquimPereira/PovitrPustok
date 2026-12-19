@@ -499,8 +499,9 @@ expired term, or a checksum mismatch; `RightsRegisterTest` requires a shipped ri
 `covers` includes every bundled pack id.
 
 Packs ship inside the APK and are replaced only by an app update — no remote store, download
-manager, or runtime replacement. **No packs ship in 1.3.1.** See
-[`docs/content-packs.md`](docs/content-packs.md).
+manager, or runtime replacement. The first bundled pack is `goa-calendar-2027` for the 1.5
+calendar-lite work; see [`docs/content-packs.md`](docs/content-packs.md) and
+[`tools/calendar/README.md`](tools/calendar/README.md).
 
 ---
 
@@ -793,7 +794,8 @@ target Dec 2026–Feb 2027), **1.5 Calendar-lite** (conditional), and **1.6 BYOK
 * Reading history and notes (planned 1.4). There is no use-case layer and there are no separate
   feature modules; 1.3.0 deliberately keeps the single `:app` module (see
   [`docs/architecture.md`](docs/architecture.md)).
-* No content packs ship in 1.3.1; the annual calendar pack is planned for 1.5.
+* The bundled `goa-calendar-2027` pack carries the 2027 Goa & Daman calendar facts for the 1.5
+  calendar-lite work; see [`tools/calendar/README.md`](tools/calendar/README.md).
 
 **Not implemented by design:** polling / background synchronisation for liturgical data
 (no WorkManager scheduling), a general-purpose HTML engine, and any mutation or re-import of the
@@ -826,7 +828,8 @@ Bible corpus from inside the app.
   schema v3 and migrations, stable verse anchors, the edition seam, the content-pack contract,
   and the single-module decision.
 * [`docs/content-packs.md`](docs/content-packs.md) defines the bundled content-pack format, the
-  licence/expiry gate, and the ship-in-APK lifecycle. No packs ship in 1.3.1.
+  licence/expiry gate, and the ship-in-APK lifecycle; the first bundled pack is
+  `goa-calendar-2027` for the 1.5 calendar-lite work.
 * [`docs/rights.md`](docs/rights.md) is the rights register for every shipped or planned text,
   data set, and content pack; `RightsRegisterTest` enforces coverage and expiry.
 * [`docs/performance.md`](docs/performance.md) records the F1-21 first-use baseline, budgets, and

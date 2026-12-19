@@ -1,8 +1,8 @@
 # Content packs
 
 Status: the format and licence gate are implemented in 1.3.0 (F1-18/F1-19).
-**No packs ship in 1.3.1.** The first expected pack is the annual Goa calendar
-(C1-05); the same format is intended for commentary and other data later.
+The first bundled pack is `goa-calendar-2027` (1.5 calendar-lite); the same
+format is intended for commentary and other data later.
 
 ## Lifecycle
 
@@ -126,9 +126,22 @@ Bible corpus, so it also runs with `-PskipCorpusTests`.
 
 ## Current packs
 
-None in 1.3.1. `app/src/main/assets/packs/.gitkeep` only keeps the directory in
-git; the loader reports directories containing entries, so `.gitkeep` is not a
-pack.
+### `goa-calendar-2027`
+
+- **Type:** `calendar`; `version` `2027.1`, `locale` `en-IN`, `territory` `["IN"]`,
+  `expiry` `2027-12-31`, `licence` `CC0-1.0` (the project compilation only).
+- **Payload:** `calendar.json` — 398 days from **29 November 2026** (First Sunday
+  of Advent) through **31 December 2027**, with `season`, `colour`, `rank`,
+  `celebration`, ordered `readings` (`type` + `reference`), `source` and
+  `verified`; `readingsUnavailable: true` marks a celebration whose proper
+  readings are intentionally not supplied (Bl. Rudolph Acquaviva, 27 July).
+- **Pipeline:** facts are extracted from the CCBI Ordo 2027 and the Goan
+  particular-calendar overlay by `tools/calendar/`; the private Ordo PDF is not
+  committed. See [`tools/calendar/README.md`](../tools/calendar/README.md) for
+  the payload schema, self-check and annual-regeneration steps.
+- **Rights:** references and celebration metadata only; no Lectionary, Missal
+  or Ordo prose is bundled. Written permission/reviewer is on hold per the
+  owner decision of 2026-12-18; `docs/rights.md` records the evidence.
 
 ## Sign-off
 
