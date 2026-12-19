@@ -146,6 +146,9 @@ from the application database.
   * fetch failed + cache exists → return stale cache;
   * fetch failed + no cache → network error;
   * malformed response never overwrites a valid cache.
+* **Local civil date, not UTC:** “today” is `LocalDate.now()` in the device time zone (through the
+  injectable `dateProvider` seam), so the liturgical day changes at local midnight. Cache freshness
+  timestamps are formatted in the device time zone.
 * No polling and no background scheduling; yesterday's cache never satisfies today.
 
 ### 2.8 Theming

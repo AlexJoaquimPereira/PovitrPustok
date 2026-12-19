@@ -18,6 +18,9 @@ class DailyReadingDatesTest {
     private fun millis(dateTime: String): Long =
         LocalDateTime.parse(dateTime).toInstant(ZoneOffset.UTC).toEpochMilli()
 
+    private fun millisAt(dateTime: String, zone: ZoneId): Long =
+        LocalDateTime.parse(dateTime).atZone(zone).toInstant().toEpochMilli()
+
     @Test
     fun the_day_label_is_english_and_stable() {
         assertEquals("Sat, Aug 15, 2026", DailyReadingDates.format(LocalDate.of(2026, 8, 15)))
@@ -58,6 +61,62 @@ class DailyReadingDatesTest {
                 cachedAt = millis("2026-10-25T08:00:00"),
                 now = millis("2026-10-23T09:00:00"),
                 zone = utc
+            )
+        )
+    }
+
+    @Test
+    fun kolkata_freshness_uses_local_dates_and_half_hour_offset() {
+        val kolkata = ZoneId.of("Asia/Kolkata")
+        // 23:50 and 00:10 local are the same UTC date, but different local days.
+        assertEquals(
+            "15 Jan, 23:50",
+            DailyReadingDates.formatFreshness(
+                cachedAt = millisAt("2027-01-15T23:50:00", kolkata),
+                now = millisAt("2027-01-16T00:10:00", kolkata),
+                zone = kolkata
+            )
+        )
+    }
+
+    @Test
+    fun kolkata_same_local_day_across_utc_date_shows_only_time() {
+        val kolkata = ZoneId.of("Asia/Kolkata")
+        // 00:10 and 06:00 local on 16 Jan fall on different UTC dates.
+        assertEquals(
+            "00:10",
+            DailyReadingDates.formatFreshness(
+                cachedAt = millisAt("2027-01-16T00:10:00", kolkata),
+                now = millisAt("2027-01-16T06:00:00", kolkata),
+                zone = kolkata
+            )
+        )
+    }
+
+    @Test
+    fun toronto_freshness_uses_local_dates() {
+        val toronto = ZoneId.of("America/Toronto")
+        // 23:50 and 00:10 local straddle local midnight on the same UTC date.
+        assertEquals(
+            "15 Jan, 23:50",
+            DailyReadingDates.formatFreshness(
+                cachedAt = millisAt("2027-01-15T23:50:00", toronto),
+                now = millisAt("2027-01-16T00:10:00", toronto),
+                zone = toronto
+            )
+        )
+    }
+
+    @Test
+    fun toronto_same_local_day_across_utc_date_shows_only_time() {
+        val toronto = ZoneId.of("America/Toronto")
+        // 08:00 and 20:00 local on 15 Jan fall on different UTC dates.
+        assertEquals(
+            "08:00",
+            DailyReadingDates.formatFreshness(
+                cachedAt = millisAt("2027-01-15T08:00:00", toronto),
+                now = millisAt("2027-01-15T20:00:00", toronto),
+                zone = toronto
             )
         )
     }

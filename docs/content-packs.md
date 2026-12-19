@@ -144,7 +144,9 @@ Gospel) or the full 17-slot Easter Vigil sequence. The payload locale must match
 the manifest locale, coverage may not extend past the manifest expiry, and two
 bundled calendar packs may not overlap a date. Queries are synchronous and may
 read/parse APK assets on the first call (retrying after a failed load), so call
-them off the main thread.
+them off the main thread. Expiry is evaluated on the local civil date
+(`LocalDate.now()` in the device zone), matching Daily Reading's “today”: on
+local 2028-01-01 the 2027 pack is expired even while UTC is still 2027-12-31.
 
 ## Current packs
 

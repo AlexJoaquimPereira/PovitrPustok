@@ -508,6 +508,21 @@ rejects overlapping dates across packs; all failures are typed
 the first call (and retry after failure), so callers dispatch off the main
 thread.
 
+### Liturgical date and timezone (C1-09)
+
+The liturgical date is the device's local civil date. `DataModule` provides
+`{ LocalDate.now() }` as `dateProvider`, `DailyReadingViewModel` compares only
+zone-free `LocalDate` values, the repository/cache key and pack lookup take
+`LocalDate`, and `ContentPackManifestParser` judges pack expiry with the local
+`LocalDate` too. “Today” therefore changes at local midnight, never at UTC
+midnight. `DailyReadingDates.formatFreshness` formats cached timestamps in the
+same device zone (`ZoneId.systemDefault()`). A 2027 pack is expired on local
+2028-01-01 even where UTC is still 2027-12-31; that follows the same local-date
+rule and is intentional. Fixtures pin the Toronto/Gulf boundaries and
+`Asia/Kolkata` (+05:30)/`America/Toronto` freshness formatting. No
+`Clock`/`ZoneId` abstraction is needed unless a later feature needs an
+injectable instant.
+
 ## English TTS boundary
 
 F2-10 adds `core/tts` as a Compose-free seam. `EnglishTextToSpeech` owns one

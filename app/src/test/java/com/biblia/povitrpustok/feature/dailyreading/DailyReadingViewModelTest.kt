@@ -11,7 +11,9 @@ import com.biblia.povitrpustok.domain.model.ResolvedScriptureReference
 import com.biblia.povitrpustok.domain.model.ScriptureResolution
 import com.biblia.povitrpustok.domain.repository.LiturgicalRepository
 import com.biblia.povitrpustok.domain.repository.ScriptureReferenceResolver
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -380,6 +382,65 @@ class DailyReadingViewModelTest {
 
         assertEquals(today, viewModel.selectedDate.value)
         assertTrue(viewModel.isToday())
+    }
+
+    @Test
+    fun toronto_evening_does_not_flip_at_utc_midnight() = runTest(dispatcher.scheduler) {
+        val toronto = ZoneId.of("America/Toronto")
+        var instant = Instant.parse("2027-01-16T00:00:30Z") // 19:00:30 on 15 Jan in Toronto
+        val dateProvider = { instant.atZone(toronto).toLocalDate() }
+        val repository = FakeLiturgicalRepository()
+        val viewModel = DailyReadingViewModel(repository, FakeResolver(), SavedStateHandle(), dateProvider)
+
+        viewModel.load()
+        advanceUntilIdle()
+        assertEquals(listOf(LocalDate.of(2027, 1, 15)), repository.requestedDates)
+
+        // UTC has crossed into 16 Jan; Toronto is still on 15 Jan.
+        instant = Instant.parse("2027-01-16T00:01:00Z")
+        viewModel.refreshIfDateChanged()
+        advanceUntilIdle()
+        assertEquals(listOf(LocalDate.of(2027, 1, 15)), repository.requestedDates)
+
+        // Local midnight in Toronto, not UTC midnight, advances the day.
+        instant = Instant.parse("2027-01-16T05:00:01Z") // 00:00:01 on 16 Jan in Toronto
+        viewModel.refreshIfDateChanged()
+        advanceUntilIdle()
+        assertEquals(
+            listOf(LocalDate.of(2027, 1, 15), LocalDate.of(2027, 1, 16)),
+            repository.requestedDates
+        )
+        assertEquals(LocalDate.of(2027, 1, 16), viewModel.selectedDate.value)
+        assertTrue(viewModel.isToday())
+    }
+
+    @Test
+    fun gulf_midnight_advances_the_date_before_utc_midnight() = runTest(dispatcher.scheduler) {
+        val dubai = ZoneId.of("Asia/Dubai")
+        var instant = Instant.parse("2027-01-15T19:59:59Z") // 23:59:59 on 15 Jan in Dubai
+        val dateProvider = { instant.atZone(dubai).toLocalDate() }
+        val repository = FakeLiturgicalRepository()
+        val viewModel = DailyReadingViewModel(repository, FakeResolver(), SavedStateHandle(), dateProvider)
+
+        viewModel.load()
+        advanceUntilIdle()
+        assertEquals(listOf(LocalDate.of(2027, 1, 15)), repository.requestedDates)
+
+        // Dubai crosses local midnight while UTC is still on 15 Jan.
+        instant = Instant.parse("2027-01-15T20:00:01Z") // 00:00:01 on 16 Jan in Dubai
+        viewModel.refreshIfDateChanged()
+        advanceUntilIdle()
+        assertEquals(
+            listOf(LocalDate.of(2027, 1, 15), LocalDate.of(2027, 1, 16)),
+            repository.requestedDates
+        )
+        assertEquals(LocalDate.of(2027, 1, 16), viewModel.selectedDate.value)
+
+        // Later UTC midnight must not trigger another reload.
+        instant = Instant.parse("2027-01-16T00:00:00Z")
+        viewModel.refreshIfDateChanged()
+        advanceUntilIdle()
+        assertEquals(2, repository.requestedDates.size)
     }
 
     @Test
