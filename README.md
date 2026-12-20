@@ -10,12 +10,12 @@ the app never re-imports, rewrites or "fixes" it.
 | | |
 |---|---|
 | **Application ID / namespace** | `com.biblia.povitrpustok` |
-| **Version** | 1.4.1 (versionCode 14) |
+| **Version** | 1.5.0 (versionCode 15) |
 | **Min SDK** | 30 (Android 11) — FTS5 is used when the device SQLite provides it; a scan fallback covers builds that omit it |
 | **Compile SDK / Target SDK** | 36 / 36 |
 | **Language / UI** | Kotlin 2.2.10 · Jetpack Compose · Material 3 |
 | **Architecture** | Layered: UI → ViewModel → Repository → datasource |
-| **Tests** | 802 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 139 instrumented tests (4 FTS5-only + 1 network-dependent skip when offline) |
+| **Tests** | 875 JVM unit tests (Robolectric 4.16.1; 2 FTS5 Assumes) · 144 instrumented tests (4 FTS5-only skips on the API 35 emulator; 140 executed) |
 
 ---
 
@@ -571,8 +571,8 @@ PovitrPustok/
 │       │   │   ├── feature/{about,bookmarks,books,common,dailyreading,more,reader,reference,search,settings}
 │       │   │   └── ui/{adaptive,theme,components, AppVersion, HomeScreen, HomeViewModel, PovitrPustokApp}
 │       │   └── res/                     # strings, themes, adaptive launcher icons
-│       ├── test/                        # 802 JVM unit tests + HTML fixtures
-│       └── androidTest/                 # 139 instrumented tests
+│       ├── test/                        # 875 JVM unit tests + HTML fixtures
+│       └── androidTest/                 # 144 instrumented tests
 ├── docs/                                 # architecture, rights, content-pack, performance and release documentation
 ├── tools/{corpus,release}/               # corpus importer/audit, release packaging
 ├── gradle/libs.versions.toml            # version catalog
@@ -615,7 +615,7 @@ For an authorised local build, place the 73 `.sqlite` files in
 source XML or the SQLite files. A built APK may be distributed only with the rights holder's
 permission.
 
-Without the corpus, unit tests can be run with `-PskipCorpusTests`; the 149 corpus-dependent tests
+Without the corpus, unit tests can be run with `-PskipCorpusTests`; the 154 corpus-dependent tests
 are then reported as skipped. CI uses the same switch when the private-artifact secrets are
 absent. See `tools/corpus/README.md` for the `CORPUS_ARCHIVE_*` secrets.
 
@@ -714,10 +714,10 @@ made private again, Obtainium needs a GitHub token with read access.
 
 | Suite | Count | Runner | Notes |
 |---|---|---|---|
-| JVM unit tests | **802** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
-| Instrumented tests | **139** | AndroidJUnitRunner | Compile with `:app:assembleDebugAndroidTest`; require an API 30+ device. On the API 35 emulator: 134 executed / 0 failed / 5 skips (4 FTS5-only + the network-dependent Daily Reading test when the device is offline) |
+| JVM unit tests | **875** | JUnit4 + Robolectric | Run with `:app:testDebugUnitTest`; 2 skip when the host SQLite lacks FTS5 |
+| Instrumented tests | **144** | AndroidJUnitRunner | Compile with `:app:assembleDebugAndroidTest`; require an API 30+ device. On the API 35 emulator: 140 executed / 0 failed / 4 skips (FTS5-only); the network-dependent Daily Reading test can also skip when offline and no pack covers the device date |
 
-39 unit-test classes use `RobolectricTestRunner` because they exercise real Android resources,
+50 unit-test classes use `RobolectricTestRunner` because they exercise real Android resources,
 assets or Room. Room migrations are validated by `MigrationTestHelper` against the checked-in
 `app/schemas/` JSON; the debug variant carries those schemas as test assets, the release APK does
 not. The migration suite runs under `testDebugUnitTest`; `testReleaseUnitTest` is not a supported
@@ -794,13 +794,14 @@ current corpus. Build the artifact you need from source instead.
 
 ## 12. Known limitations and roadmap
 
-**Release status.** 1.3.1 is the current release line: the adaptive shell, English read-aloud,
-the optional Atkinson Hyperlegible Scripture face, and the partial Romi Konkani UI with an in-app
-language choice. 1.3.0 supplied the data foundations (stable anchors, Room schema v3, the edition
-seam, the bundled content-pack format, the rights register, and release hygiene). Reading history
-and notes, English editions, the calendar, and BYOK explanations remain later releases:
-**1.4 Study-lite** (addressable rendering, WEBC/Douay, cross-references, notes/export, search;
-target Dec 2026–Feb 2027), **1.5 Calendar-lite** (conditional), and **1.6 BYOK study lab**.
+**Release status.** 1.5.0 is the current release line: it bundles the Goa & Daman 2027
+liturgical calendar pack (Advent 2026 through December 2027), makes Daily Reading pack-first
+with the Catholic Readings API and Room cache as fallback, and adds the liturgical colour chip,
+source/verified provenance and the Calendar pack disclosure page. 1.4.1 completed the 1.4 study
+scope (World English Bible and Douay-Rheims, cross-references, notes/highlights/export and
+phrase/filter/history search); 1.3.0 supplied the data foundations and 1.3.1 the adaptive shell,
+English TTS, optional typeface and partial Romi UI. The next planned release is **1.6 BYOK study
+lab** (cloud provider integration, citations, refusal and offline cache).
 
 **Known limitations**
 
@@ -819,11 +820,12 @@ target Dec 2026–Feb 2027), **1.5 Calendar-lite** (conditional), and **1.6 BYOK
 
 **Not implemented yet**
 
-* Reading history and notes (planned 1.4). There is no use-case layer and there are no separate
-  feature modules; 1.3.0 deliberately keeps the single `:app` module (see
-  [`docs/architecture.md`](docs/architecture.md)).
-* The bundled `goa-calendar-2027` pack carries the 2027 Goa & Daman calendar facts for the 1.5
-  calendar-lite work; see [`tools/calendar/README.md`](tools/calendar/README.md).
+* BYOK explanations (planned 1.6): no on-device model, developer key or backend; future
+  explanations will use a user-selected direct HTTPS provider, explicit consent, citations and
+  an offline cache.
+* The 2028 calendar pack and generator generalisation are deferred to the 2028 Ordo trigger;
+  the bundled `goa-calendar-2027` pack expires on 31 December 2027 (local civil date), after
+  which Daily Reading falls back to the Catholic Readings API and local Goan corrections.
 
 **Not implemented by design:** polling / background synchronisation for liturgical data
 (no WorkManager scheduling), a general-purpose HTML engine, and any mutation or re-import of the
