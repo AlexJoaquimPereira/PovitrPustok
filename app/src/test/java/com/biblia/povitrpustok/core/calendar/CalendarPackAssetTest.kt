@@ -5,6 +5,7 @@ import com.biblia.povitrpustok.domain.reference.ScriptureReferenceParser
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.io.File
+import java.time.DayOfWeek
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -194,6 +195,103 @@ class CalendarPackAssetTest {
         assertEquals(
             "Genesis 41:55-57; 42:5-7a, 17-24a",
             days.getValue("2027-07-07")["readings"].asJsonArray[0].asJsonObject["reference"].asString
+        )
+    }
+
+    @Test
+    fun transfers_and_the_immaculate_conception_and_christmas_are_encoded() {
+        val days = daysByDate(loadPack())
+
+        val epiphany = days.getValue("2027-01-03")
+        assertEquals("The Epiphany of the Lord", epiphany["celebration"].asString)
+        assertEquals("SOLEMNITY", epiphany["rank"].asString)
+        assertEquals("WHITE", epiphany["colour"].asString)
+        assertEquals("Christmas", epiphany["season"].asString)
+        assertEquals(DayOfWeek.SUNDAY, LocalDate.parse("2027-01-03").dayOfWeek)
+        assertEquals(
+            listOf(
+                "Isaiah 60:1-6",
+                "Psalm 72:1-2, 7-8, 10-11, 12-13",
+                "Ephesians 3:2-3, 5-6",
+                "Matthew 2:1-12"
+            ),
+            epiphany["readings"].asJsonArray.map { it.asJsonObject["reference"].asString }
+        )
+
+        val corpusChristi = days.getValue("2027-05-30")
+        assertEquals("The Most Holy Body and Blood of Christ", corpusChristi["celebration"].asString)
+        assertEquals("SOLEMNITY", corpusChristi["rank"].asString)
+        assertEquals("WHITE", corpusChristi["colour"].asString)
+        assertEquals("Ordinary Time", corpusChristi["season"].asString)
+        assertEquals(DayOfWeek.SUNDAY, LocalDate.parse("2027-05-30").dayOfWeek)
+        assertEquals(
+            listOf(
+                "Exodus 24:3-8",
+                "Psalm 116:12-13, 15-18",
+                "Hebrews 9:11-15",
+                "Mark 14:12-16, 22-26"
+            ),
+            corpusChristi["readings"].asJsonArray.map { it.asJsonObject["reference"].asString }
+        )
+
+        listOf("2026-12-08", "2027-12-08").forEach { date ->
+            val immaculate = days.getValue(date)
+            assertEquals("Immaculate Conception of the Blessed Virgin Mary", immaculate["celebration"].asString)
+            assertEquals("SOLEMNITY", immaculate["rank"].asString)
+            assertEquals("WHITE", immaculate["colour"].asString)
+            assertEquals(
+                listOf(
+                    "Genesis 3:9-15, 20",
+                    "Psalm 98:1, 2-3ab, 3cd-4",
+                    "Ephesians 1:3-6, 11-12",
+                    "Luke 1:26-38"
+                ),
+                immaculate["readings"].asJsonArray.map { it.asJsonObject["reference"].asString }
+            )
+        }
+
+        listOf("2026-12-25", "2027-12-25").forEach { date ->
+            val christmas = days.getValue(date)
+            assertEquals("Christmas Day", christmas["celebration"].asString)
+            assertEquals("SOLEMNITY", christmas["rank"].asString)
+            assertEquals("WHITE", christmas["colour"].asString)
+            assertEquals(
+                listOf(
+                    "Isaiah 52:7-10",
+                    "Psalm 98:1, 2-3ab, 3cd-4, 5-6",
+                    "Hebrews 1:1-6",
+                    "John 1:1-18"
+                ),
+                christmas["readings"].asJsonArray.map { it.asJsonObject["reference"].asString }
+            )
+        }
+    }
+
+    @Test
+    fun corpus_compatible_mappings_and_the_tobit_correction_are_pinned() {
+        val days = daysByDate(loadPack())
+
+        val tobit = days.getValue("2027-09-22")["readings"].asJsonArray
+            .map { it.asJsonObject["reference"].asString }
+        assertEquals("Tobit 13:1b-2, 3-4a, 6efgh, 6ij, 8", tobit[1])
+
+        val esther = days.getValue("2027-02-18")["readings"].asJsonArray
+            .map { it.asJsonObject["reference"].asString }
+        assertEquals("Esther 4:1-17", esther[0])
+
+        val joel = days.getValue("2027-10-09")["readings"].asJsonArray
+            .map { it.asJsonObject["reference"].asString }
+        assertEquals("Joel 4:12-21", joel[0])
+
+        val romans = days.getValue("2027-10-11")["readings"].asJsonArray
+            .map { it.asJsonObject["reference"].asString }
+        assertEquals("Romans 1:2-7", romans[0])
+
+        val psalm51 = days.getValue("2027-03-06")["readings"].asJsonArray
+            .map { it.asJsonObject["reference"].asString }
+        assertTrue(
+            "Psalm 51 should use the two-verse superscription offset",
+            psalm51.any { it == "Psalm 51:1-2, 16-19" }
         )
     }
 

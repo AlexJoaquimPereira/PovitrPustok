@@ -117,12 +117,21 @@ Each day object:
 Notes:
 
 - The Ordo and Sé Cathedral bulletins generally cite Psalms in NAB/Lectionary
-  numbering. Base India rows keep the Ordo's citation numbering (normalized to
-  full book names and parser-safe syntax); the Goan proper-day overlay uses the
-  corpus-compatible references already adopted by `GoaCalendarOverrides` (e.g.
-  Ps 68 starts at verse 27 so the app's resolver does not hit the corpus's
-  duplicate verse mappings at 28–29). A future golden pass should map any
-  remaining base citations whose numbering differs from the app corpus.
+  numbering, while the app's Konkani corpus omits Psalm superscriptions and uses
+  the four-chapter Joel numbering. A real-corpus resolver sweep on 2026-12-20
+  found 90 failing reference occurrences out of 1,287 (71 unique references).
+  `generate_calendar.py` applies `CORPUS_REFERENCE_MAP` to 70 of those
+  base-day references (removing the Psalm title offset, merging split verse
+  labels, and mapping Joel 3 to Joel 4); the 71st (22 September's bare `13:`
+  responsorial) is corrected to `Tobit 13` at import. Psalms 51 and 54 carry a
+  two-verse superscription in the Ordo citation, hence their -2 offset; the
+  other mapped Psalms are -1 or exact. `Esther 4:17m-z` is a documented
+  substitute anchor: the corpus keeps those prayer fragments as 10 rows all
+  labelled verse 17 (unaddressable as a start because of `AmbiguousVerse`), so
+  `Esther 4:1-17` is the nearest resolvable passage. The Goan proper-day
+  overlay already uses corpus-compatible references. The pack version was
+  therefore bumped to `2027.2`. The sweep is pinned by
+  `CalendarPackCorpusResolutionTest`.
 - The 25 November set is the Sé Cathedral (Old Goa) solemnity set; the overlay
   keeps the Goa & Daman **Memorial** rank. An Old Goa special-calendar variant
   is a separate product decision and is not encoded here.
@@ -145,9 +154,11 @@ Notes:
 
 `import_ordo.py` extracts the daily rows and `sources/india-2027.json` records
 the list of factual repairs in its `corrections` array: missing book names
-(Genesis/Daniel), the missing 30 June Gospel (Matthew 8:28-34), Palm Sunday day
-readings selection, Holy Thursday evening Mass selection, the mis-headed
-Easter Vigil page, the 3 May heading, and mixed-chapter reference syntax.
+(Genesis/Daniel), the missing 30 June Gospel (Matthew 8:28-34), the missing book
+on 22 September's responsorial canticle (restored as Tobit 13:1b-2, 3-4a,
+6efgh, 6ij, 8 from the weekday lectionary), Palm Sunday day readings
+selection, Holy Thursday evening Mass selection, the mis-headed Easter Vigil
+page, the 3 May heading, and mixed-chapter reference syntax.
 The source document SHA-256 is stored there so a future re-import can verify it
 worked from the same PDF.
 
@@ -157,8 +168,12 @@ worked from the same PDF.
   values, required Goan days, the Ascension Sunday readings, the unavailable
   Acquaviva row, and absence of US Thanksgiving.
 - `CalendarPackAssetTest` (JVM) parses the committed payload, checks all 398
-  days, every reading reference parses, all required Goan days and the season
-  boundaries.
+  days, every reading reference parses, all required Goan days, the transfer
+  Sundays (Epiphany, Ascension, Corpus Christi), 8 December, 25 December and
+  the season boundaries.
+- `CalendarPackCorpusResolutionTest` (JVM, Robolectric) resolves all 1,287
+  reading references through `ScriptureReferenceResolver` against the real
+  corpus and skips cleanly under `-PskipCorpusTests`.
 - `LicenceManifestTest` / `RightsRegisterTest` load the actual pack and verify
   its manifest, territory, expiry, checksum and shipped rights row.
 

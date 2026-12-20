@@ -64,6 +64,11 @@
       "reason": "Selected the primary Laudato Si Sunday readings; the alternate 23rd Sunday set is not encoded."
     },
     {
+      "date": "2027-09-22",
+      "field": "readings.psalm",
+      "reason": "Ordo prints the verse list without the book; restored Tobit 13 from the weekday lectionary."
+    },
+    {
       "date": "2027-11-25",
       "field": "readings.first",
       "reason": "Ordo omits the book name; restored Daniel from the weekday lectionary."
@@ -6311,7 +6316,7 @@
         },
         {
           "type": "RESPONSORIAL_PSALM",
-          "reference": "Psalm 13:1b-2, 3-4a, 6efgh, 6ij, 8"
+          "reference": "Tobit 13:1b-2, 3-4a, 6efgh, 6ij, 8"
         },
         {
           "type": "GOSPEL",

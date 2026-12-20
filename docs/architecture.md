@@ -536,6 +536,19 @@ shown under the day identity (`daily.provenance`). `AboutCalendarScreen`
 (`about/calendar`) is the pack's own disclosure page; `AboutApiScreen` now
 describes the API as fallback only and states that pack days make no request.
 
+The 2027 pack's reading references are corpus-compatible (`2027.2`):
+`CORPUS_REFERENCE_MAP` in `tools/calendar/generate_calendar.py` maps 70 of the
+71 unique base-day citations that failed the 398-day resolver sweep (90
+occurrences out of 1,287) for Psalm superscription/numbering offsets, split
+verse labels, Joel 3→4, and a few corpus omissions; the 71st (22 September's
+bare `13:`) is corrected to `Tobit 13` at import. Esther 4:17m-z is a
+documented substitute anchor (`Esther 4:1-17`) because the corpus stores those
+fragments as ten rows all labelled verse 17; the map's comments record this and
+the two-verse Psalm 51/54 offsets. `CalendarPackCorpusResolutionTest` resolves
+every reference through `ScriptureReferenceResolver` against the real corpus
+(skipping cleanly without assets), and `CalendarPackAssetTest` pins the Epiphany,
+Ascension and Corpus Christi Sundays plus 8 and 25 December.
+
 ### Liturgical date and timezone (C1-09)
 
 The liturgical date is the device's local civil date. `DataModule` provides

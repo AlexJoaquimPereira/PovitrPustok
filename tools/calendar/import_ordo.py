@@ -156,6 +156,7 @@ READING_CORRECTIONS = {
     (date(2027, 6, 30), "Gos"): "Matthew 8:28-34",
     (date(2027, 7, 7), "1R"): "Genesis 41:55-57; 42:5-7a, 17-24a",
     (date(2027, 7, 10), "1R"): "Genesis 49:29-33; 50:15-26a",
+    (date(2027, 9, 22), "Resp"): "Tobit 13:1b-2, 3-4a, 6efgh, 6ij, 8",
     (date(2027, 11, 25), "1R"): "Daniel 6:11-27",
 }
 
@@ -265,6 +266,11 @@ CORRECTIONS = [
         "date": "2027-09-05",
         "field": "readings",
         "reason": "Selected the primary Laudato Si Sunday readings; the alternate 23rd Sunday set is not encoded.",
+    },
+    {
+        "date": "2027-09-22",
+        "field": "readings.psalm",
+        "reason": "Ordo prints the verse list without the book; restored Tobit 13 from the weekday lectionary.",
     },
     {
         "date": "2027-11-25",

@@ -523,7 +523,9 @@ types explicitly. `LiturgicalRepositoryImpl` (C1-11) queries the pack first on
 `ContentPackException`; a failed pack is latched for the process, pack rows never touch Room or
 the network, and Update never bypasses a pack day. Daily Reading surfaces the pack's
 `source`/`verified` flag, and Settings → About → Calendar pack discloses the source link,
-coverage, CC0 1.0 compilation licence, attribution and no-ecclesiastical-review note.
+coverage, CC0 1.0 compilation licence, attribution and no-ecclesiastical-review note. Pack
+version `2027.2` maps base-day citations to corpus-compatible references; all 1,287
+references resolve through the real-corpus sweep (`CalendarPackCorpusResolutionTest`).
 
 ---
 

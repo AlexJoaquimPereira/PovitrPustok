@@ -163,13 +163,20 @@ expired 2027 pack, because the store fails closed across all calendar packs.
 
 ### `goa-calendar-2027`
 
-- **Type:** `calendar`; `version` `2027.1`, `locale` `en-IN`, `territory` `["IN"]`,
+- **Type:** `calendar`; `version` `2027.2`, `locale` `en-IN`, `territory` `["IN"]`,
   `expiry` `2027-12-31`, `licence` `CC0-1.0` (the project compilation only).
 - **Payload:** `calendar.json` — 398 days from **29 November 2026** (First Sunday
   of Advent) through **31 December 2027**, with `season`, `colour`, `rank`,
   `celebration`, ordered `readings` (`type` + `reference`), `source` and
   `verified`; `readingsUnavailable: true` marks a celebration whose proper
   readings are intentionally not supplied (Bl. Rudolph Acquaviva, 27 July).
+  Version `2027.2` maps 70 failing base-day citations to corpus-compatible
+  references via `CORPUS_REFERENCE_MAP` (Psalm superscription offsets, split
+  verse labels, Joel 3→4 numbering) and corrects the 71st — 22 September's bare
+  `13:` responsorial — to `Tobit 13` at import, so all 1,287 reading references
+  resolve in the app's Konkani corpus. `Esther 4:17m-z` is a documented
+  substitute anchor (`Esther 4:1-17`) because those fragments share verse label
+  17 in the corpus.
 - **Pipeline:** facts are extracted from the CCBI Ordo 2027 and the Goan
   particular-calendar overlay by `tools/calendar/`; the private Ordo PDF is not
   committed. See [`tools/calendar/README.md`](../tools/calendar/README.md) for

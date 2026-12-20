@@ -29,7 +29,7 @@ PACK_ID = "goa-calendar-2027"
 PACK_DIR = ROOT / "app/src/main/assets/packs" / PACK_ID
 CALENDAR_FILE = PACK_DIR / "calendar.json"
 MANIFEST_FILE = PACK_DIR / "manifest.json"
-PACK_VERSION = "2027.1"
+PACK_VERSION = "2027.2"
 EXPIRY = "2027-12-31"
 ATTRIBUTION = (
     "Calendar dates and reading references compiled from the CCBI Liturgical "
@@ -144,6 +144,115 @@ GOA_OVERLAY: dict[tuple[int, int], dict] = {
     },
 }
 
+# Corpus-compatible reading references (2027.2, 2026-12-20 resolution sweep).
+#
+# The Ordo/lectionary cites Psalms with their superscriptions counted and Joel
+# by the Vulgate chapter numbering, while the app's Konkani corpus omits Psalm
+# superscriptions and follows the four-chapter Joel numbering; a few corpus
+# chapters also merge or split verse labels. These are 70 of the 71 base-day
+# references that failed the 398-day real-corpus resolver sweep, mapped to the
+# closest resolvable corpus labels while preserving the reading's scope where
+# the corpus allows it; the 71st (22 Sep bare "13:") is corrected to Tobit 13
+# at import. Goan overlay references are already corpus-compatible and are not
+# listed.
+#
+# Psalms 51 and 54 are the only -2 maps: the Ordo/lectionary counts their
+# two-verse superscriptions before the first content verse (their citations
+# start at 3 / 3-4), while the corpus starts at the first content verse as
+# label 1; all other mapped Psalms have a one-verse title offset (or none).
+# Esther 4:17m-z is a documented substitute anchor: the corpus holds the
+# appointed Addition B prayer fragments as 10 rows all labelled verse 17, so
+# the resolver cannot start there (AmbiguousVerse); Esther 4:1-17 is the
+# nearest resolvable passage and includes those rows. Romans 1:1's corpus row
+# is mislabelled 7 at position 0, so 1:2-7 is the tightest resolvable range.
+CORPUS_REFERENCE_MAP: dict[str, str] = {
+    # Psalms: remove the NAB title offset, and merge/split verse labels so
+    # the resolver's start verse is unique.
+    "Psalm 4:2, 4, 7, 9": "Psalm 4:1, 3, 6, 8",
+    "Psalm 7:2-3, 9bc-10, 11-12": "Psalm 7:1-2, 8-12",
+    "Psalm 13:4-5, 6-7": "Psalm 13:3-5",
+    "Psalm 13:6, 7a": "Psalm 13:5",
+    "Psalm 18:2-3a, 3bc-4, 47 and 51ab": "Psalm 18:1-3, 46, 50",
+    "Psalm 19:8, 9, 10, 15": "Psalm 19:7-9, 14",
+    "Psalm 22:26b-27, 28 and 30, 31-32": "Psalm 22:25-27, 29-31",
+    "Psalm 25:2-3, 4-5ab, 6 and 7cd, 8-9": "Psalm 25:2-9",
+    "Psalm 25:4-5ab, 6 and 7bc, 8-9": "Psalm 25:4-9",
+    "Psalm 25:4-5ab, 6 and 7cd, 8-9": "Psalm 25:4-9",
+    "Psalm 30:2 and 4, 5-6, 11-12a and 13b": "Psalm 30:1, 3-5, 10-12",
+    "Psalm 30:2 and 4, 5-6, 11-12a, 13b": "Psalm 30:1, 3-5, 10-12",
+    "Psalm 31:2 and 6, 12-13, 15-16, 17 and 25": "Psalm 31:1, 5, 11-12, 14-16, 24",
+    "Psalm 34:17-18, 19-20, 21 and 23": "Psalm 34:16-20, 22",
+    "Psalm 34:2-3, 16-17, 18-19, 20-21, 22-23": "Psalm 34:1-2, 15-22",
+    "Psalm 34:2-3, 6-7, 17-18, 19 and 23": "Psalm 34:1-2, 5-6, 16-18, 22",
+    "Psalm 40:2 and 4ab, 7-8a, 8b-9, 10": "Psalm 40:1, 3, 6-9",
+    "Psalm 40:5, 7-8a, 8b-9, 10": "Psalm 40:4, 6-9",
+    "Psalm 40:7-8a, 8b-9, 10, 11": "Psalm 40:6-10",
+    "Psalm 40:7-8a, 8b-9, 10, 17": "Psalm 40:6-9, 16",
+    "Psalm 46:2-3, 5-6, 8-9": "Psalm 46:1-2, 4-5, 7-8",
+    "Psalm 47:2-3, 8-9, 10": "Psalm 47:1-2, 7-8, 9",
+    "Psalm 50:8-9, 16bc-17, 21 and 23": "Psalm 50:8-9, 16-17, 20-23",
+    "Psalm 51:3-4, 18-19, 20-21ab": "Psalm 51:1-2, 16-19",
+    "Psalm 52:10, 11": "Psalm 52:8-9",
+    "Psalm 54:3-4, 5, 6 and 8": "Psalm 54:1-4, 6",
+    "Psalm 54:3-4, 6 and 8": "Psalm 54:1-2, 4, 6",
+    "Psalm 57:8-9, 10-12": "Psalm 57:7-11",
+    "Psalm 67:2-3, 5, 6 and 8": "Psalm 67:1-2, 4-5, 7",
+    "Psalm 67:2-3, 5, 7-8": "Psalm 67:1-2, 4, 6-7",
+    "Psalm 68:29-30, 33-35a, 35b-36c": "Psalm 68:27-29, 32-35",
+    "Psalm 81:12-13, 14-15, 16-17": "Psalm 81:11-16",
+    "Psalm 81:6c-8a, 8bc-9, 10-11ab, 14 and 17": "Psalm 81:5-10, 13, 16",
+    "Psalm 85:8 and 10, 11-12, 13-14": "Psalm 85:7, 9-13",
+    "Psalm 85:9, 11-12, 13-14": "Psalm 85:8, 10-13",
+    "Psalm 85:9ab and 10, 11-12, 13-14": "Psalm 85:8-13",
+    "Psalm 85:9ab, 10, 11-12, 13-14": "Psalm 85:8-13",
+    "Psalm 92:2-3, 13-14, 15-16": "Psalm 92:2, 12-15",
+    "Psalm 96:1 and 3, 4-5, 11-12, 13": "Psalm 96:1, 3-5, 11-13",
+    "Psalm 96:1-2, 11-12, 13": "Psalm 96:1-2, 11-13",
+    "Psalm 98:1, 7-8, 9": "Psalm 98:1, 7-9",
+    "Psalm 102:16-18, 19-21, 22-23, 29": "Psalm 102:15-22, 28",
+    "Psalm 103:1-2, 13-14, 17-18a": "Psalm 103:1-2, 13-14, 16-18",
+    "Psalm 103:13-14, 15-16, 17-18a": "Psalm 103:13-18",
+    "Psalm 106:19-20, 21-22, 23": "Psalm 106:19-23",
+    "Psalm 106:6-7ab, 13-14, 21-22, 23": "Psalm 106:6-7, 13-14, 20-23",
+    "Psalm 128:1-2, 3, 4, 5": "Psalm 128:1-5",
+    "Psalm 146:1b-2, 5-6ab, 6c-7, 8-9a": "Psalm 146:1-2, 5-9",
+    "Psalm 146:5-6ab, 6c-7, 8-9a, 9bc-10": "Psalm 146:5-10",
+    "Psalm 146:6c-7, 8-9a, 9bc-10": "Psalm 146:6-10",
+    # Non-Psalm corpus gaps/label merges.
+    "1 Timothy 6:2c-12": "1 Timothy 6:1-12",
+    "2 Corinthians 12:1-10": "2 Corinthians 12:2-10",
+    "Acts 15:1-6": "Acts 15:3-6",
+    "Acts 2:1-11": "Acts 2:3-11",
+    "Acts 4:1-12": "Acts 4:3-12",
+    "Acts 7:51-8:1a": "Acts 7:51-8:3",
+    "Acts 8:1b-8": "Acts 8:3-8",
+    "Daniel 3:75, 76, 77, 78, 79, 80, 81": "Daniel 3:75-81",
+    "Esther 4:17m, 17o-17q, 17x-17z": "Esther 4:1-17",
+    "Genesis 32:23-33": "Genesis 32:23-32",
+    "Jeremiah 17:5-10": "Jeremiah 17:5-9",
+    "Jeremiah 31:7-9": "Jeremiah 31:8-9",
+    "Joel 3:12-21": "Joel 4:12-21",
+    "Jonah 1:1-17; 2:1, 10": "Jonah 1:1-16; 2:1, 10",
+    "Luke 1:69-70, 71-72, 73-75": "Luke 1:69-75",
+    "Luke 2:22-35": "Luke 2:21-35",
+    "Luke 2:22-40": "Luke 2:21-40",
+    "Mark 11:11-26": "Mark 11:11-25",
+    "Matthew 6:1-6, 16-18": "Matthew 6:1-6, 16-17",
+    "Romans 1:1-7": "Romans 1:2-7",
+}
+
+
+def corpus_readings(entries: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Map each reading reference to its corpus-compatible form."""
+    return [
+        {
+            "type": entry["type"],
+            "reference": CORPUS_REFERENCE_MAP.get(entry["reference"], entry["reference"]),
+        }
+        for entry in entries
+    ]
+
+
 VALID_COLOURS = {"PURPLE", "WHITE", "GREEN", "RED", "ROSE"}
 VALID_RANKS = {
     "SUNDAY",
@@ -174,6 +283,10 @@ def build_pack(source: dict) -> dict:
         )
     if [day["date"] for day in days] != [d.isoformat() for d in required_dates]:
         raise SystemExit("source days are not contiguous and ordered")
+    source_refs = {reading["reference"] for day in days for reading in day["readings"]}
+    stale_map_keys = sorted(set(CORPUS_REFERENCE_MAP) - source_refs)
+    if stale_map_keys:
+        raise SystemExit(f"CORPUS_REFERENCE_MAP has unused key(s): {stale_map_keys}")
 
     out_days = []
     overlay_seen: set[tuple[int, int]] = set()
@@ -186,7 +299,7 @@ def build_pack(source: dict) -> dict:
             "colour": raw["colour"],
             "rank": raw["rank"],
             "celebration": raw["celebration"],
-            "readings": raw["readings"],
+            "readings": corpus_readings(raw["readings"]),
             "source": source["source"],
             "verified": True,
         }
@@ -204,7 +317,7 @@ def build_pack(source: dict) -> dict:
                 "colour": overlay["colour"],
                 "rank": overlay["rank"],
                 "celebration": overlay["celebration"],
-                "readings": overlay["readings"],
+                "readings": corpus_readings(overlay["readings"]),
                 "source": "goa-overlay",
                 "verified": True,
             }
