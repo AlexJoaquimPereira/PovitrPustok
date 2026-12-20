@@ -139,9 +139,10 @@ from the application database.
 ### 2.7 Daily Reading
 * The bundled Goa & Daman calendar pack (`goa-calendar-2027`, covering 29 November 2026 through
   31 December 2027) is the primary ordo. On a pack day, Daily Reading shows the packed
-  celebration, colour, reading references and a source/verified provenance line, and makes **no
-  network request**. Pack rows are never written to the Room cache, and Update never bypasses the
-  pack.
+  celebration, a colour chip paired with visible text (for example “Liturgical colour: White”;
+  `ROSE` is mapped for future packs), reading references and a source/verified provenance line,
+  and makes **no network request**. Pack rows are never written to the Room cache, and Update
+  never bypasses the pack.
 * Dates outside the pack, or a pack that fails with a typed `ContentPackException`, fall back to
   the [Catholic Readings API](https://cpbjr.github.io/catholic-readings-api/); the actual Bible
   text always comes from the local corpus. A failed pack is latched for the process so it is not

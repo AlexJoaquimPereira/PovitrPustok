@@ -1,6 +1,8 @@
 package com.biblia.povitrpustok.feature.dailyreading
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -43,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -56,11 +60,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.biblia.povitrpustok.R
+import com.biblia.povitrpustok.domain.model.LiturgicalColour
 import com.biblia.povitrpustok.domain.model.LiturgicalDay
 import com.biblia.povitrpustok.domain.model.LiturgicalErrorKind
 import com.biblia.povitrpustok.domain.model.LiturgicalReading
 import com.biblia.povitrpustok.domain.model.ReaderDestination
 import com.biblia.povitrpustok.domain.model.ReadingType
+import com.biblia.povitrpustok.ui.theme.LiturgicalColourTokens
 import com.biblia.povitrpustok.ui.theme.OverlineTextStyle
 import com.biblia.povitrpustok.ui.theme.ReadingColumnMaxWidth
 import java.time.LocalDate
@@ -455,6 +461,7 @@ private fun DayIdentity(day: LiturgicalDay, modifier: Modifier = Modifier) {
     val quote = day.celebrationQuote.trimmedOrNull()
     val description = day.celebrationDescription.trimmedOrNull()
     val provenance = DailyReadingProvenance.of(day)
+    val colour = day.colour
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (kicker != null) {
@@ -465,6 +472,11 @@ private fun DayIdentity(day: LiturgicalDay, modifier: Modifier = Modifier) {
                 modifier = Modifier.testTag("daily.meta")
             )
             Spacer(modifier = Modifier.height(10.dp))
+        }
+
+        if (colour != null) {
+            DayColourChip(colour = colour)
+            Spacer(modifier = Modifier.height(12.dp))
         }
 
         if (name != null) {
@@ -525,6 +537,55 @@ private fun DayIdentity(day: LiturgicalDay, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("daily.provenance")
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Liturgical colour chip (C1-10)
+// ---------------------------------------------------------------------------
+
+/**
+ * The day's liturgical colour as a compact chip: a swatch disc plus the
+ * colour name as visible text ("Liturgical colour: White"). The text carries
+ * the meaning for TalkBack and for anyone who cannot distinguish the hue;
+ * ROSE is mapped like every other colour for future packs.
+ */
+@Composable
+private fun DayColourChip(
+    colour: LiturgicalColour,
+    modifier: Modifier = Modifier
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val swatch = LiturgicalColourTokens.activeSwatch(colour)
+    val label = stringResource(colour.labelRes())
+
+    Surface(
+        modifier = modifier
+            .testTag("daily.colour")
+            .semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.large,
+        color = colorScheme.surfaceContainerLow,
+        contentColor = colorScheme.onSurface,
+        border = BorderStroke(1.dp, colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(swatch)
+                    .border(1.dp, colorScheme.outline, CircleShape)
+            )
+            Text(
+                text = stringResource(R.string.daily_colour_chip, label),
+                style = MaterialTheme.typography.labelMedium,
+                color = colorScheme.onSurface
             )
         }
     }

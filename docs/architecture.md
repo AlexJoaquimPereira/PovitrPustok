@@ -532,7 +532,12 @@ coexisting with it.
 `DailyReadingProvenance` turns a pack row's `source` id into a readable label
 (`ccbi-ordo-2027` → “CCBI Ordo 2027”, `goa-overlay` → “Goa and Daman particular
 calendar”, unknown ids verbatim) and its `verified` flag into the provenance line
-shown under the day identity (`daily.provenance`). `AboutCalendarScreen`
+shown under the day identity (`daily.provenance`). The pack's `colour` renders as
+`DayColourChip` (`daily.colour`): a theme-aware swatch disc from
+`LiturgicalColourTokens` plus the visible label “Liturgical colour: White/Red/
+Green/Purple/Rose”, so colour is never the sole signal and TalkBack reads the
+colour name; `ROSE` is mapped for future packs and API fallback days show no
+chip. `AboutCalendarScreen`
 (`about/calendar`) is the pack's own disclosure page; `AboutApiScreen` now
 describes the API as fallback only and states that pack days make no request.
 

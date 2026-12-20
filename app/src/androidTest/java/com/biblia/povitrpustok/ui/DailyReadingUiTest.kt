@@ -94,6 +94,35 @@ class DailyReadingUiTest {
     }
 
     @Test
+    fun bundled_calendar_days_show_a_text_labelled_colour_chip() {
+        composeRule.onNodeWithTag("home.daily").performClick()
+        waitForDaily()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("daily.colour").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithTag("daily.gospel").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithText(
+                    composeRule.activity.getString(R.string.reader_retry)
+                ).fetchSemanticsNodes().isNotEmpty()
+        }
+        val hasChip = composeRule.onAllNodesWithTag("daily.colour")
+            .fetchSemanticsNodes().isNotEmpty()
+        Assume.assumeTrue(
+            "the bundled calendar pack does not cover this device date",
+            hasChip
+        )
+
+        val node = composeRule.onNodeWithTag("daily.colour").assertIsDisplayed()
+        val text = node.fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .joinToString("")
+        assertTrue("the colour chip must name the liturgical colour", text.startsWith("Liturgical colour: "))
+        assertTrue(
+            "the colour name must be one of the mapped labels: $text",
+            listOf("White", "Red", "Green", "Purple", "Rose").any { text.endsWith(it) }
+        )
+    }
+
+    @Test
     fun the_gospel_is_the_featured_action() {
         composeRule.onNodeWithTag("home.daily").performClick()
         waitForDaily()

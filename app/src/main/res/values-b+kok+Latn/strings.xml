@@ -104,6 +104,12 @@
     <string name="daily_source_checked">Source: %1$s · checked against public sources</string>
     <string name="daily_source_unchecked">Source: %1$s · not yet checked against public sources</string>
     <string name="daily_source_unspecified">Source: %1$s</string>
+    <string name="daily_colour_chip">Liturgical colour: %1$s</string>
+    <string name="daily_colour_white">White</string>
+    <string name="daily_colour_red">Red</string>
+    <string name="daily_colour_green">Green</string>
+    <string name="daily_colour_purple">Purple</string>
+    <string name="daily_colour_rose">Rose</string>
     <string name="daily_readings_unavailable_title">Proper readings not available</string>
     <string name="daily_readings_unavailable_body">The readings for this celebration are not in the current source. Please use the diocesan lectionary.</string>
     <string name="daily_previous_day">Previous day</string>

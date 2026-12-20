@@ -307,3 +307,9 @@ about_calendar_links_label,deferred,SOURCE,,1.5 calendar pack disclosure; manual
 about_calendar_source_label,keep English,CCBI Liturgical Calendar (Ordo) 2027,,Proper name/link label; keep English.
 about_calendar_source_meta,keep English,CCBI General Secretariat,,Proper name; keep English.
 about_calendar_note,deferred,"Compiled and checked by the project from public sources. It is not produced, reviewed or approved by the CCBI, the Archdiocese of Goa and Daman or any ecclesiastical authority. Where the pack does not cover a date, Daily Reading falls back to the readings feed and the local Goan corrections.",,1.5 calendar pack disclosure; manual Romi translation pending.
+daily_colour_chip,deferred,Liturgical colour: %1$s,,1.5 Daily Reading colour chip; English fallback.
+daily_colour_white,deferred,White,,1.5 Daily Reading colour chip; English fallback.
+daily_colour_red,deferred,Red,,1.5 Daily Reading colour chip; English fallback.
+daily_colour_green,deferred,Green,,1.5 Daily Reading colour chip; English fallback.
+daily_colour_purple,deferred,Purple,,1.5 Daily Reading colour chip; English fallback.
+daily_colour_rose,deferred,Rose,,1.5 Daily Reading colour chip; English fallback.
