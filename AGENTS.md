@@ -85,6 +85,10 @@ Compact, verified guidance for working in this repository. Read `README.md` for 
   fallback. Do not assume FTS5 exists. Android phones and the bundled emulator both lack it.
 - Non-continuous references are ordered segments, not one span. Preserve `segments`;
   cross-chapter passages carry one chapter per segment.
+- Good Friday and All Souls' Day are `BLACK` in the 2027 pack by the owner's request
+  (pre-Vatican II convention), and Gaudete (Third Sunday of Advent) and Laetare (Fourth Sunday
+  of Lent) Sundays are `ROSE`, deliberately overriding the Ordo's Red/Purple in
+  `COLOUR_OVERRIDES`; `sources/india-2027.json` keeps the extracted source colours.
 
 ## Tests and device/emulator quirks
 

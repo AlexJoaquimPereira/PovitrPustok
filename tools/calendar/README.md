@@ -46,8 +46,10 @@ python3 tools/calendar/generate_calendar.py --check
 - **Seasons:** `Advent`, `Christmas`, `Ordinary Time`, `Lent`, `Holy Week`,
   `Eastertide`, computed from the India/Goa rules (Epiphany Sunday 2–8 January;
   Baptism Sunday or Monday; Ascension and Corpus Christi on Sunday).
-- **Colours:** `PURPLE`, `WHITE`, `GREEN`, `RED` (Rose not present in the 2027
-  day headers).
+- **Colours:** `PURPLE`, `WHITE`, `GREEN`, `RED`, `BLACK`, `ROSE` (by the
+  owner's 2026-12-20 request, Good Friday 26 March and All Souls' Day 2 November
+  use `BLACK` for the pre-Vatican II convention, and Gaudete Sundays 13 December
+  2026 / 12 December 2027 plus Laetare Sunday 7 March 2027 use `ROSE`).
 - **Ranks:** `SUNDAY`, `SOLEMNITY`, `FEAST`, `MEMORIAL`, `FERIA`, `TRIDUUM`,
   `COMMEMORATION`. Optional memorials (`Or:` lines) are left as the ferial
   weekday; the day's main celebration and readings are encoded.
@@ -130,11 +132,18 @@ Notes:
   labelled verse 17 (unaddressable as a start because of `AmbiguousVerse`), so
   `Esther 4:1-17` is the nearest resolvable passage. The Goan proper-day
   overlay already uses corpus-compatible references. The pack version was
-  therefore bumped to `2027.2`. The sweep is pinned by
-  `CalendarPackCorpusResolutionTest`.
+  therefore bumped to `2027.2` for the mapping and `2027.3` for the Good Friday/All Souls
+  `BLACK` override. The sweep is pinned by `CalendarPackCorpusResolutionTest`.
 - The 25 November set is the Sé Cathedral (Old Goa) solemnity set; the overlay
   keeps the Goa & Daman **Memorial** rank. An Old Goa special-calendar variant
   is a separate product decision and is not encoded here.
+- **Colour overrides (owner request 2026-12-20):** Good Friday (26 March 2027)
+  and All Souls' Day (2 November 2027) use `BLACK` in the pack, following the
+  pre-Vatican II convention; Gaudete Sunday (Third Sunday of Advent, 13 December
+  2026 and 12 December 2027) and Laetare Sunday (Fourth Sunday of Lent, 7 March
+  2027) use `ROSE`. The extracted source keeps the Ordo's printed colours
+  (Red/Purple); `COLOUR_OVERRIDES` in `generate_calendar.py` applies the pack
+  values and `validate_pack` pins every overridden day.
 - The 2027 base source includes national India celebrations; the overlay
   replaces the national entries for the nine Goan proper dates (including
   3 December 2026 in the covered range).

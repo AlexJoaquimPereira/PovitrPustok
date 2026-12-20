@@ -1,10 +1,10 @@
 # 1.3.1 Romi UI translation worksheet
 
-Status: refreshed 2026-12-20. The worksheet has **314 rows**:
+Status: refreshed 2026-12-20. The worksheet has **315 rows**:
 
 - **125 `translate` rows — all filled.** The 1.3.1 base plus the 1.4 English-edition UI that
   was translated by hand.
-- **127 `deferred` rows — English for now.** The 1.4 study UI (notes, highlights, export/import,
+- **128 `deferred` rows — English for now.** The 1.4 study UI (notes, highlights, export/import,
   cross-references, related/parallel passages, search filters) plus the two edition "Build
   source" labels, the DRA disclosure, the About API note, the 16 Easter Vigil reading labels
   and the 1.5 pack-first provenance, calendar-pack disclosure and Daily Reading colour-chip strings. These are the future
@@ -12,8 +12,8 @@ Status: refreshed 2026-12-20. The worksheet has **314 rows**:
 - **62 `keep English` rows.** Legal/licence/attribution wording, URLs and file names, proper
   names and edition names, and short universal labels. These stay English by decision.
 
-The generated locale is **391 strings (125 translated) plus 2 plurals**; the remaining 266
-strings are explicit English fallbacks (the 189 worksheet `deferred`/`keep English` rows plus the
+The generated locale is **392 strings (125 translated) plus 2 plurals**; the remaining 267
+strings are explicit English fallbacks (the 190 worksheet `deferred`/`keep English` rows plus the
 77 Home/Books/Search/Daily/reference strings that are outside the Romi scope). The rewritten
 About API lead/body are deliberately `deferred` rather than carrying their old Romi wording,
 which described the pre-1.5 API-only behaviour.
@@ -76,7 +76,7 @@ group as follows:
 | Edition labels/disclosure (1.4) | 3 | `about_webc_build_label`, `about_dra_build_label`, `about_dra_body` |
 | Calendar-lite Easter Vigil labels (1.5) | 16 | `reading_1`…`reading_8`, `reading_psalm_1`…`reading_psalm_8` |
 | Calendar-lite pack provenance + disclosure (1.5) | 11 | `about_api_lead`, `about_api_body`, `daily_source_checked`…`daily_source_unspecified`, `about_calendar_title`, `about_calendar_lead`, `about_calendar_body`, `about_calendar_licence_label`, `about_calendar_links_label`, `about_calendar_note` |
-| Calendar-lite Daily Reading colour chip (1.5) | 6 | `daily_colour_chip`, `daily_colour_white`…`daily_colour_rose` |
+| Calendar-lite Daily Reading colour chip (1.5) | 7 | `daily_colour_chip`, `daily_colour_white`…`daily_colour_rose`, `daily_colour_black` |
 
 A future pass edits only the `romi` cells, changes those rows' scope to `translate`, and runs
 `python3 tools/translations/generate_romi_strings.py`, `AppLocaleFallbackTest` and the normal

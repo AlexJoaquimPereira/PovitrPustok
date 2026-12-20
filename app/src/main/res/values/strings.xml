@@ -104,6 +104,7 @@
     <string name="daily_colour_red">Red</string>
     <string name="daily_colour_green">Green</string>
     <string name="daily_colour_purple">Purple</string>
+    <string name="daily_colour_black">Black</string>
     <string name="daily_colour_rose">Rose</string>
     <string name="daily_readings_unavailable_title">Proper readings not available</string>
     <string name="daily_readings_unavailable_body">The readings for this celebration are not in the current source. Please use the diocesan lectionary.</string>

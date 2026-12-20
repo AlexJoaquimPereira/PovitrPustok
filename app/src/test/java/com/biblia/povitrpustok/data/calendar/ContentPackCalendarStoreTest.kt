@@ -85,6 +85,27 @@ class ContentPackCalendarStoreTest {
         assertEquals("goa-overlay", therese.source)
         assertEquals(4, therese.readingsRefs.size)
 
+        assertEquals(
+            LiturgicalColour.BLACK,
+            store.day(LocalDate.of(2027, 3, 26))!!.colour
+        )
+        assertEquals(
+            LiturgicalColour.BLACK,
+            store.day(LocalDate.of(2027, 11, 2))!!.colour
+        )
+        assertEquals(
+            LiturgicalColour.ROSE,
+            store.day(LocalDate.of(2026, 12, 13))!!.colour
+        )
+        assertEquals(
+            LiturgicalColour.ROSE,
+            store.day(LocalDate.of(2027, 3, 7))!!.colour
+        )
+        assertEquals(
+            LiturgicalColour.ROSE,
+            store.day(LocalDate.of(2027, 12, 12))!!.colour
+        )
+
         assertNull(store.day(LocalDate.of(2026, 11, 28)))
         assertNull(store.day(LocalDate.of(2028, 1, 1)))
 

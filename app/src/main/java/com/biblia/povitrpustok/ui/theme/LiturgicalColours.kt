@@ -10,11 +10,12 @@ import com.biblia.povitrpustok.domain.model.LiturgicalColour
  * Decorative swatch colours for the Daily Reading liturgical-colour chip
  * (C1-10).
  *
- * These are content hues, not Material roles: white is a paper-white disc with
- * an outline ring, and red/green/purple/rose are theme-aware so the dot stays
- * legible on both the near-white and true-black surfaces. The swatch is never
- * the only signal — the screen always pairs it with the colour name as text
- * ("Liturgical colour: Rose"), which is what TalkBack announces.
+ * These are content hues, not Material roles: white is a paper-white disc and
+ * black a true/near-black disc, both with an outline ring; red/green/purple/
+ * rose are theme-aware so the dot stays legible on both the near-white and
+ * true-black surfaces. The swatch is never the only signal — the screen always
+ * pairs it with the colour name as text ("Liturgical colour: Black"), which is
+ * what TalkBack announces.
  */
 object LiturgicalColourTokens {
 
@@ -25,6 +26,7 @@ object LiturgicalColourTokens {
                 LiturgicalColour.RED -> Color(0xFFFFB4AB)
                 LiturgicalColour.GREEN -> Color(0xFF8FD9A8)
                 LiturgicalColour.PURPLE -> Color(0xFFCDB7FF)
+                LiturgicalColour.BLACK -> Color(0xFF000000)
                 LiturgicalColour.ROSE -> Color(0xFFF4A6BC)
             }
         } else {
@@ -33,6 +35,7 @@ object LiturgicalColourTokens {
                 LiturgicalColour.RED -> Color(0xFFB3261E)
                 LiturgicalColour.GREEN -> Color(0xFF1B6E3A)
                 LiturgicalColour.PURPLE -> Color(0xFF5B3E96)
+                LiturgicalColour.BLACK -> Color(0xFF1A1B20)
                 LiturgicalColour.ROSE -> Color(0xFFB34A6B)
             }
         }

@@ -140,8 +140,9 @@ from the application database.
 * The bundled Goa & Daman calendar pack (`goa-calendar-2027`, covering 29 November 2026 through
   31 December 2027) is the primary ordo. On a pack day, Daily Reading shows the packed
   celebration, a colour chip paired with visible text (for example “Liturgical colour: White”;
-  `ROSE` is mapped for future packs), reading references and a source/verified provenance line,
-  and makes **no network request**. Pack rows are never written to the Room cache, and Update
+  `ROSE` marks Gaudete and Laetare Sundays and `BLACK` marks Good Friday and All Souls' Day by
+  owner request), reading references and a source/verified provenance line, and makes **no
+  network request**. Pack rows are never written to the Room cache, and Update
   never bypasses the pack.
 * Dates outside the pack, or a pack that fails with a typed `ContentPackException`, fall back to
   the [Catholic Readings API](https://cpbjr.github.io/catholic-readings-api/); the actual Bible
@@ -525,8 +526,10 @@ types explicitly. `LiturgicalRepositoryImpl` (C1-11) queries the pack first on
 the network, and Update never bypasses a pack day. Daily Reading surfaces the pack's
 `source`/`verified` flag, and Settings → About → Calendar pack discloses the source link,
 coverage, CC0 1.0 compilation licence, attribution and no-ecclesiastical-review note. Pack
-version `2027.2` maps base-day citations to corpus-compatible references; all 1,287
-references resolve through the real-corpus sweep (`CalendarPackCorpusResolutionTest`).
+Version `2027.3` carries the `2027.2` corpus-compatible reference mapping (all 1,287 references
+resolve through the real-corpus sweep, `CalendarPackCorpusResolutionTest`), overrides Good
+Friday and All Souls' Day to `BLACK` per the owner's pre-Vatican II request, and marks Gaudete
+and Laetare Sundays `ROSE`.
 
 ---
 

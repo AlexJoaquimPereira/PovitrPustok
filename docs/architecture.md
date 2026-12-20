@@ -535,13 +535,14 @@ calendar”, unknown ids verbatim) and its `verified` flag into the provenance l
 shown under the day identity (`daily.provenance`). The pack's `colour` renders as
 `DayColourChip` (`daily.colour`): a theme-aware swatch disc from
 `LiturgicalColourTokens` plus the visible label “Liturgical colour: White/Red/
-Green/Purple/Rose”, so colour is never the sole signal and TalkBack reads the
-colour name; `ROSE` is mapped for future packs and API fallback days show no
-chip. `AboutCalendarScreen`
+Green/Purple/Black/Rose”, so colour is never the sole signal and TalkBack reads
+the colour name; `ROSE` marks Gaudete (Third Sunday of Advent) and Laetare
+(Fourth Sunday of Lent) Sundays and `BLACK` marks Good Friday and All Souls' Day
+by the owner's 2026-12-20 request, while API fallback days show no chip. `AboutCalendarScreen`
 (`about/calendar`) is the pack's own disclosure page; `AboutApiScreen` now
 describes the API as fallback only and states that pack days make no request.
 
-The 2027 pack's reading references are corpus-compatible (`2027.2`):
+The 2027 pack's reading references are corpus-compatible (introduced in `2027.2`; current pack `2027.3`):
 `CORPUS_REFERENCE_MAP` in `tools/calendar/generate_calendar.py` maps 70 of the
 71 unique base-day citations that failed the 398-day resolver sweep (90
 occurrences out of 1,287) for Psalm superscription/numbering offsets, split
@@ -552,7 +553,11 @@ fragments as ten rows all labelled verse 17; the map's comments record this and
 the two-verse Psalm 51/54 offsets. `CalendarPackCorpusResolutionTest` resolves
 every reference through `ScriptureReferenceResolver` against the real corpus
 (skipping cleanly without assets), and `CalendarPackAssetTest` pins the Epiphany,
-Ascension and Corpus Christi Sundays plus 8 and 25 December.
+Ascension and Corpus Christi Sundays plus 8 and 25 December. Version `2027.3`
+overrides Good Friday and All Souls' Day to `BLACK` (pre-Vatican II convention)
+and Gaudete/Laetare Sundays to `ROSE` via `COLOUR_OVERRIDES` in
+`generate_calendar.py`, keeping the extracted Ordo colours in the source while
+the pack and UI follow the owner's convention.
 
 ### Liturgical date and timezone (C1-09)
 

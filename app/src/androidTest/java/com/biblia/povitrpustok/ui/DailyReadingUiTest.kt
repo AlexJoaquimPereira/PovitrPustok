@@ -118,7 +118,7 @@ class DailyReadingUiTest {
         assertTrue("the colour chip must name the liturgical colour", text.startsWith("Liturgical colour: "))
         assertTrue(
             "the colour name must be one of the mapped labels: $text",
-            listOf("White", "Red", "Green", "Purple", "Rose").any { text.endsWith(it) }
+            listOf("White", "Red", "Green", "Purple", "Black", "Rose").any { text.endsWith(it) }
         )
     }
 

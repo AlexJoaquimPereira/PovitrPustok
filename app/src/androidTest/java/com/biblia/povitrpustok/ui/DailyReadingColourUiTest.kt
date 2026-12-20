@@ -11,7 +11,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.biblia.povitrpustok.domain.model.LiturgicalColour
 import com.biblia.povitrpustok.domain.model.LiturgicalDay
 import com.biblia.povitrpustok.domain.model.LiturgicalDayResult
-import com.biblia.povitrpustok.domain.model.ResolvedScriptureReference
 import com.biblia.povitrpustok.domain.model.ScriptureResolution
 import com.biblia.povitrpustok.domain.repository.LiturgicalRepository
 import com.biblia.povitrpustok.domain.repository.ScriptureReferenceResolver
@@ -25,9 +24,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * C1-10: a fixed ROSE day rendered directly through Daily Reading proves the
- * colour chip is present as a text-paired header label (TalkBack reads the
- * name, not a colour value).
+ * C1-10: fixed ROSE and BLACK days rendered directly through Daily Reading
+ * prove the colour chip is present as a text-paired header label (TalkBack
+ * reads the name, not a colour value).
  */
 @RunWith(AndroidJUnit4::class)
 class DailyReadingColourUiTest {
@@ -51,16 +50,45 @@ class DailyReadingColourUiTest {
 
     @Test
     fun rose_chip_shows_visible_text_and_semantics_in_the_day_header() {
-        val date = LocalDate.of(2027, 12, 19)
+        assertChip(
+            date = LocalDate.of(2027, 12, 19),
+            season = "Advent",
+            celebration = "Fourth Sunday of Advent",
+            rank = "SUNDAY",
+            colour = LiturgicalColour.ROSE,
+            expected = "Liturgical colour: Rose"
+        )
+    }
+
+    @Test
+    fun good_friday_black_chip_shows_visible_text_and_semantics() {
+        assertChip(
+            date = LocalDate.of(2027, 3, 26),
+            season = "Holy Week",
+            celebration = "Good Friday of the Passion of the Lord",
+            rank = "TRIDUUM",
+            colour = LiturgicalColour.BLACK,
+            expected = "Liturgical colour: Black"
+        )
+    }
+
+    private fun assertChip(
+        date: LocalDate,
+        season: String,
+        celebration: String,
+        rank: String,
+        colour: LiturgicalColour,
+        expected: String
+    ) {
         val day = LiturgicalDay(
             date = date,
-            season = "Advent",
-            celebrationName = "Fourth Sunday of Advent",
-            celebrationType = "SUNDAY",
+            season = season,
+            celebrationName = celebration,
+            celebrationType = rank,
             celebrationDescription = null,
             celebrationQuote = null,
             readings = emptyList(),
-            colour = LiturgicalColour.ROSE,
+            colour = colour,
             source = "ccbi-ordo-2027",
             verified = true
         )
@@ -87,9 +115,9 @@ class DailyReadingColourUiTest {
 
         val node = composeRule.onNodeWithTag("daily.colour")
             .assertIsDisplayed()
-            .assertTextContains("Liturgical colour: Rose", substring = true)
+            .assertTextContains(expected, substring = true)
         val semantics = node.fetchSemanticsNode().config
         val spoken = semantics[SemanticsProperties.Text].joinToString("")
-        assertEquals("TalkBack must hear the colour as text", "Liturgical colour: Rose", spoken)
+        assertEquals("TalkBack must hear the colour as text", expected, spoken)
     }
 }

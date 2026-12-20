@@ -8,6 +8,7 @@ enum class LiturgicalColour {
     RED,
     GREEN,
     PURPLE,
+    BLACK,
     ROSE;
 
     companion object {

@@ -1,7 +1,7 @@
 {
   "id": "goa-calendar-2027",
   "type": "calendar",
-  "version": "2027.2",
+  "version": "2027.3",
   "locale": "en-IN",
   "licence": "CC0-1.0",
   "attribution": "Calendar dates and reading references compiled from the CCBI Liturgical Calendar (Ordo) 2027 and the Archdiocese of Goa and Daman particular calendar; no Lectionary or Missal text is reproduced.",
@@ -10,7 +10,7 @@
   ],
   "expiry": "2027-12-31",
   "checksum": {
-    "calendar.json": "4d1ac84ec571101a6487283d5007f14813f944a4a9bdc5062573924819e11fa5"
+    "calendar.json": "ac3af817635cb86ebc921ddb113cd34c7d36a3dad78cfbb77ce6fec7076ec33b"
   },
   "files": [
     "calendar.json"

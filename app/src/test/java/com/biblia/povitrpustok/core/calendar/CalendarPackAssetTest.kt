@@ -296,6 +296,45 @@ class CalendarPackAssetTest {
     }
 
     @Test
+    fun good_friday_and_all_souls_day_use_black() {
+        val days = daysByDate(loadPack())
+
+        val goodFriday = days.getValue("2027-03-26")
+        assertEquals("Good Friday of the Passion of the Lord", goodFriday["celebration"].asString)
+        assertEquals("TRIDUUM", goodFriday["rank"].asString)
+        assertEquals("BLACK", goodFriday["colour"].asString)
+
+        val allSouls = days.getValue("2027-11-02")
+        assertEquals(
+            "The Commemoration of All the Faithful Departed (All Souls' Day)",
+            allSouls["celebration"].asString
+        )
+        assertEquals("COMMEMORATION", allSouls["rank"].asString)
+        assertEquals("BLACK", allSouls["colour"].asString)
+    }
+
+    @Test
+    fun gaudete_and_laetare_sundays_use_rose() {
+        val days = daysByDate(loadPack())
+
+        listOf(
+            "2026-12-13" to "Third Sunday of Advent",
+            "2027-03-07" to "Fourth Sunday of Lent",
+            "2027-12-12" to "Third Sunday of Advent"
+        ).forEach { (date, celebration) ->
+            val day = days.getValue(date)
+            assertEquals("$date celebration", celebration, day["celebration"].asString)
+            assertEquals("$date rank", "SUNDAY", day["rank"].asString)
+            assertEquals("$date colour", "ROSE", day["colour"].asString)
+            assertEquals(
+                "$date must remain a Sunday",
+                DayOfWeek.SUNDAY,
+                LocalDate.parse(date).dayOfWeek
+            )
+        }
+    }
+
+    @Test
     fun us_thanksgiving_is_not_encoded_as_a_goan_celebration() {
         val days = daysByDate(loadPack())
         days.values.forEach { day ->

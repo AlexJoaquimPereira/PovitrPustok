@@ -29,7 +29,7 @@ PACK_ID = "goa-calendar-2027"
 PACK_DIR = ROOT / "app/src/main/assets/packs" / PACK_ID
 CALENDAR_FILE = PACK_DIR / "calendar.json"
 MANIFEST_FILE = PACK_DIR / "manifest.json"
-PACK_VERSION = "2027.2"
+PACK_VERSION = "2027.3"
 EXPIRY = "2027-12-31"
 ATTRIBUTION = (
     "Calendar dates and reading references compiled from the CCBI Liturgical "
@@ -253,7 +253,20 @@ def corpus_readings(entries: list[dict[str, str]]) -> list[dict[str, str]]:
     ]
 
 
-VALID_COLOURS = {"PURPLE", "WHITE", "GREEN", "RED", "ROSE"}
+VALID_COLOURS = {"PURPLE", "WHITE", "GREEN", "RED", "BLACK", "ROSE"}
+# Liturgical-colour overrides applied after the Ordo extraction and Goa overlay.
+# Owner request 2026-12-20: keep Good Friday and All Souls' Day black in line
+# with the pre-Vatican II convention, and keep Gaudete (Third Sunday of Advent)
+# and Laetare (Fourth Sunday of Lent) rose. These are deliberate content
+# decisions, not claims about the colours printed in the 2027 Ordo.
+COLOUR_OVERRIDES: dict[date, str] = {
+    date(2027, 3, 26): "BLACK",  # Good Friday
+    date(2027, 11, 2): "BLACK",  # All Souls' Day
+    date(2026, 12, 13): "ROSE",  # Gaudete Sunday (Advent 2026)
+    date(2027, 3, 7): "ROSE",  # Laetare Sunday (Lent 2027)
+    date(2027, 12, 12): "ROSE",  # Gaudete Sunday (Advent 2027)
+}
+
 VALID_RANKS = {
     "SUNDAY",
     "SOLEMNITY",
@@ -324,6 +337,9 @@ def build_pack(source: dict) -> dict:
             if overlay.get("readingsUnavailable"):
                 day["readingsUnavailable"] = True
             overlay_seen.add(key)
+        override_colour = COLOUR_OVERRIDES.get(current_date)
+        if override_colour is not None:
+            day["colour"] = override_colour
         if day["colour"] not in VALID_COLOURS:
             raise SystemExit(f"invalid colour {day['colour']} on {day['date']}")
         if day["rank"] not in VALID_RANKS:
@@ -415,6 +431,22 @@ def validate_pack(pack: dict) -> None:
     ]
     if [reading["reference"] for reading in ascension["readings"]] != expected_ascension:
         raise SystemExit("2027-05-09 must keep the full Ascension Sunday readings")
+
+    # Owner-requested colour overrides: black for Good Friday and All Souls'
+    # Day, rose for Gaudete (Third Sunday of Advent) and Laetare (Fourth Sunday
+    # of Lent) Sundays.
+    for iso, celebration, expected_colour in (
+        ("2027-03-26", "Good Friday of the Passion of the Lord", "BLACK"),
+        ("2027-11-02", "The Commemoration of All the Faithful Departed (All Souls' Day)", "BLACK"),
+        ("2026-12-13", "Third Sunday of Advent", "ROSE"),
+        ("2027-03-07", "Fourth Sunday of Lent", "ROSE"),
+        ("2027-12-12", "Third Sunday of Advent", "ROSE"),
+    ):
+        day = days[iso]
+        if day["celebration"] != celebration:
+            raise SystemExit(f"{iso}: unexpected celebration {day['celebration']!r}")
+        if day["colour"] != expected_colour:
+            raise SystemExit(f"{iso}: expected {expected_colour}, got {day['colour']}")
 
     # No US Thanksgiving day may leak into the Goan calendar.
     for day in pack["days"]:

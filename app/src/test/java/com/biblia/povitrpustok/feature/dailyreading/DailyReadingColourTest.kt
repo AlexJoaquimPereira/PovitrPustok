@@ -29,6 +29,7 @@ class DailyReadingColourTest {
         assertEquals("Red", labels.getValue(LiturgicalColour.RED))
         assertEquals("Green", labels.getValue(LiturgicalColour.GREEN))
         assertEquals("Purple", labels.getValue(LiturgicalColour.PURPLE))
+        assertEquals("Black", labels.getValue(LiturgicalColour.BLACK))
         assertEquals("Rose", labels.getValue(LiturgicalColour.ROSE))
     }
 

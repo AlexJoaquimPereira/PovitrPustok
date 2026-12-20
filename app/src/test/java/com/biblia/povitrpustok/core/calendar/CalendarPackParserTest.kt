@@ -66,6 +66,19 @@ class CalendarPackParserTest {
     }
 
     @Test
+    fun parses_black_and_rose_liturgical_colours() {
+        val root = validPack().also {
+            it.day(0).addProperty("colour", "BLACK")
+            it.day(1).addProperty("colour", "ROSE")
+        }
+
+        val pack = parser.parse("test-pack", root.toString())
+
+        assertEquals(LiturgicalColour.BLACK, pack.days[0].colour)
+        assertEquals(LiturgicalColour.ROSE, pack.days[1].colour)
+    }
+
+    @Test
     fun parses_every_easter_vigil_numbered_reading_type_explicitly() {
         val root = validPack()
         val readings = JsonArray()

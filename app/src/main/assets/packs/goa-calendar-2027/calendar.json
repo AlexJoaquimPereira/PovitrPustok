@@ -364,7 +364,7 @@
     {
       "date": "2026-12-13",
       "season": "Advent",
-      "colour": "PURPLE",
+      "colour": "ROSE",
       "rank": "SUNDAY",
       "celebration": "Third Sunday of Advent",
       "readings": [
@@ -2364,7 +2364,7 @@
     {
       "date": "2027-03-07",
       "season": "Lent",
-      "colour": "PURPLE",
+      "colour": "ROSE",
       "rank": "SUNDAY",
       "celebration": "Fourth Sunday of Lent",
       "readings": [
@@ -2821,7 +2821,7 @@
     {
       "date": "2027-03-26",
       "season": "Holy Week",
-      "colour": "RED",
+      "colour": "BLACK",
       "rank": "TRIDUUM",
       "celebration": "Good Friday of the Passion of the Lord",
       "readings": [
@@ -8116,7 +8116,7 @@
     {
       "date": "2027-11-02",
       "season": "Ordinary Time",
-      "colour": "PURPLE",
+      "colour": "BLACK",
       "rank": "COMMEMORATION",
       "celebration": "The Commemoration of All the Faithful Departed (All Souls' Day)",
       "readings": [
@@ -9076,7 +9076,7 @@
     {
       "date": "2027-12-12",
       "season": "Advent",
-      "colour": "PURPLE",
+      "colour": "ROSE",
       "rank": "SUNDAY",
       "celebration": "Third Sunday of Advent",
       "readings": [
