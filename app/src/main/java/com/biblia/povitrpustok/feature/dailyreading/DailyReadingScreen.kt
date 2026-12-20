@@ -550,7 +550,8 @@ private fun DayIdentity(day: LiturgicalDay, modifier: Modifier = Modifier) {
  * The day's liturgical colour as a compact chip: a swatch disc plus the
  * colour name as visible text ("Liturgical colour: White"). The text carries
  * the meaning for TalkBack and for anyone who cannot distinguish the hue;
- * ROSE is mapped like every other colour for future packs.
+ * ROSE marks Gaudete and Laetare Sundays, and BLACK marks Good Friday and
+ * All Souls' Day by the owner's request.
  */
 @Composable
 private fun DayColourChip(
