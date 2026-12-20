@@ -22,5 +22,20 @@ data class LiturgicalDay(
      * True when the celebration is known but the feed has no proper readings
      * for it. The screen shows an explicit notice instead of ferial readings.
      */
-    val properReadingsUnavailable: Boolean = false
+    val properReadingsUnavailable: Boolean = false,
+    /**
+     * Liturgical colour from the bundled calendar pack (C1-11), or `null`
+     * when the day came from the API/Room fallback.
+     */
+    val colour: LiturgicalColour? = null,
+    /**
+     * Source id declared by the bundled calendar pack (for example
+     * `ccbi-ordo-2027`), or `null` for an API/Room fallback day.
+     */
+    val source: String? = null,
+    /**
+     * Whether the bundled pack marks this row as checked against its cited
+     * sources, or `null` for an API/Room fallback day (no pack claim).
+     */
+    val verified: Boolean? = null
 )

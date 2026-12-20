@@ -98,16 +98,18 @@ class AppDestinationTest {
             AppDestination.ABOUT,
             AppDestination.ABOUT_SOURCE_EDITION,
             AppDestination.ABOUT_API,
+            AppDestination.ABOUT_CALENDAR,
             AppDestination.ABOUT_LICENSES,
             AppDestination.ABOUT_APP_LICENSE,
             AppDestination.ABOUT_TYPEFACE_LICENSE,
             AppDestination.ABOUT_CREDITS
         )
-        assertEquals(18, routes.size)
+        assertEquals(19, routes.size)
         assertEquals("settings", AppDestination.SETTINGS)
         assertEquals("about", AppDestination.ABOUT)
         assertEquals("about/source-edition", AppDestination.ABOUT_SOURCE_EDITION)
         assertEquals("about/api", AppDestination.ABOUT_API)
+        assertEquals("about/calendar", AppDestination.ABOUT_CALENDAR)
         assertEquals("about/licenses", AppDestination.ABOUT_LICENSES)
         assertEquals("about/licenses/app", AppDestination.ABOUT_APP_LICENSE)
         assertEquals("about/licenses/typeface", AppDestination.ABOUT_TYPEFACE_LICENSE)

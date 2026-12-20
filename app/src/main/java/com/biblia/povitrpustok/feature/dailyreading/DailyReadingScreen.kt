@@ -97,6 +97,9 @@ private val ParagraphGap = 12.dp
  *    HH:mm" and an "Update" action that bypasses the cache; a payload that
  *    arrived from the network this session has no footer at all. Stale simply
  *    means cached — there is no invented age threshold.
+ *  - **Provenance (C1-11)** appears for a bundled-calendar-pack day: the source
+ *    label and whether the pack marks it checked against public sources. API
+ *    fallback days show no pack claim.
  *
  * Everything scrolls inside one [LazyColumn] capped to [ReadingColumnMaxWidth],
  * so 2× font scale, landscape and tablets wrap rather than clip. Only
@@ -107,8 +110,9 @@ private val ParagraphGap = 12.dp
  * description, `onOpenReading` remains the only navigation callback, and
  * `viewModel.openReading` remains the row handler. Stable tags:
  * `daily.date`, `daily.prev`, `daily.next`, `daily.today`, `daily.gospel`,
- * `daily.read_gospel`, `daily.reading.<type>`, `daily.freshness`,
- * `daily.refresh`, `daily.update_failed`, `daily.update_failed_dismiss`.
+ * `daily.read_gospel`, `daily.reading.<type>`, `daily.provenance`,
+ * `daily.freshness`, `daily.refresh`, `daily.update_failed`,
+ * `daily.update_failed_dismiss`.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -450,6 +454,7 @@ private fun DayIdentity(day: LiturgicalDay, modifier: Modifier = Modifier) {
     val name = day.celebrationName.trimmedOrNull()
     val quote = day.celebrationQuote.trimmedOrNull()
     val description = day.celebrationDescription.trimmedOrNull()
+    val provenance = DailyReadingProvenance.of(day)
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (kicker != null) {
@@ -500,6 +505,26 @@ private fun DayIdentity(day: LiturgicalDay, modifier: Modifier = Modifier) {
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (provenance != null) {
+            if (kicker != null || name != null || quote != null || description != null) {
+                Spacer(modifier = Modifier.height(ParagraphGap))
+            }
+            val provenanceText = when (provenance.status) {
+                DailyProvenanceStatus.CHECKED ->
+                    stringResource(R.string.daily_source_checked, provenance.sourceLabel)
+                DailyProvenanceStatus.NOT_CHECKED ->
+                    stringResource(R.string.daily_source_unchecked, provenance.sourceLabel)
+                DailyProvenanceStatus.UNSPECIFIED ->
+                    stringResource(R.string.daily_source_unspecified, provenance.sourceLabel)
+            }
+            Text(
+                text = provenanceText,
+                style = MaterialTheme.typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("daily.provenance")
             )
         }
     }
@@ -850,8 +875,14 @@ private fun String?.trimmedOrNull(): String? =
     this?.trim()?.takeIf { it.isNotEmpty() }
 
 private fun LiturgicalDay.hasIdentity(): Boolean =
-    listOfNotNull(season, celebrationName, celebrationType, celebrationQuote, celebrationDescription)
-        .any { it.isNotBlank() }
+    listOfNotNull(
+        season,
+        celebrationName,
+        celebrationType,
+        celebrationQuote,
+        celebrationDescription,
+        source
+    ).any { it.isNotBlank() }
 
 /**
  * "Ordinary Time · OPTIONAL_MEMORIAL" → "ORDINARY TIME · OPTIONAL MEMORIAL".

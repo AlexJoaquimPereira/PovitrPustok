@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.biblia.povitrpustok.feature.about.AboutApiScreen
 import com.biblia.povitrpustok.feature.about.AboutAppLicenseScreen
+import com.biblia.povitrpustok.feature.about.AboutCalendarScreen
 import com.biblia.povitrpustok.feature.about.AboutCreditsScreen
 import com.biblia.povitrpustok.feature.about.AboutDraScreen
 import com.biblia.povitrpustok.feature.about.AboutLicensesScreen
@@ -282,6 +283,7 @@ fun PovitrPustokNavHost(
                 onOpenWebc = { navController.navigate(AppDestination.ABOUT_WEBC) },
                 onOpenDra = { navController.navigate(AppDestination.ABOUT_DRA) },
                 onOpenApi = { navController.navigate(AppDestination.ABOUT_API) },
+                onOpenCalendar = { navController.navigate(AppDestination.ABOUT_CALENDAR) },
                 onOpenXrefs = { navController.navigate(AppDestination.ABOUT_XREFS) },
                 onOpenLicenses = { navController.navigate(AppDestination.ABOUT_LICENSES) },
                 onOpenCredits = { navController.navigate(AppDestination.ABOUT_CREDITS) }
@@ -302,6 +304,10 @@ fun PovitrPustokNavHost(
 
         composable(AppDestination.ABOUT_API) {
             AboutApiScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(AppDestination.ABOUT_CALENDAR) {
+            AboutCalendarScreen(onBack = { navController.popBackStack() })
         }
 
         composable(AppDestination.ABOUT_XREFS) {

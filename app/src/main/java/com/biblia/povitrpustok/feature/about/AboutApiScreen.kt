@@ -10,9 +10,12 @@ import androidx.compose.ui.unit.dp
 import com.biblia.povitrpustok.R
 
 /**
- * API & data page: where Daily Reading comes from, what leaves the device, and
+ * API & data page: the fallback readings feed for dates outside the bundled
+ * calendar pack (or when the pack cannot load), what leaves the device, and
  * what the app does *not* have.
  *
+ * The bundled calendar pack has its own disclosure page; this page states
+ * plainly that pack days make no request and only fallback days send a date.
  * The three links are the API's own pages, so a reader can check the claim
  * against the project rather than take the app's word for it. The Universalis
  * Goa reference is presented as a manual cross-check only — nothing from it is

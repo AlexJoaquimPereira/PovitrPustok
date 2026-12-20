@@ -1,8 +1,16 @@
 package com.biblia.povitrpustok.data.liturgy
 
+import com.biblia.povitrpustok.core.result.ContentPackExpiredException
+import com.biblia.povitrpustok.core.result.ContentPackException
 import com.biblia.povitrpustok.data.app.AppDatabase
+import com.biblia.povitrpustok.domain.model.LiturgicalColour
+import com.biblia.povitrpustok.domain.model.LiturgicalDayInfo
 import com.biblia.povitrpustok.domain.model.LiturgicalDayResult
 import com.biblia.povitrpustok.domain.model.LiturgicalErrorKind
+import com.biblia.povitrpustok.domain.model.LiturgicalRank
+import com.biblia.povitrpustok.domain.model.LiturgicalReading
+import com.biblia.povitrpustok.domain.model.ReadingType
+import com.biblia.povitrpustok.domain.repository.LiturgicalCalendar
 import com.google.gson.JsonSyntaxException
 import java.io.IOException
 import java.time.LocalDate
@@ -55,8 +63,27 @@ class LiturgicalRepositoryImplTest {
         database.close()
     }
 
-    private fun newRepository(api: CatholicReadingsApi): LiturgicalRepositoryImpl =
-        LiturgicalRepositoryImpl(api, database)
+    private fun newRepository(
+        api: CatholicReadingsApi,
+        calendar: LiturgicalCalendar = FakeCalendar()
+    ): LiturgicalRepositoryImpl =
+        LiturgicalRepositoryImpl(api, database, calendar)
+
+    private class FakeCalendar(
+        val days: MutableMap<LocalDate, LiturgicalDayInfo> = mutableMapOf(),
+        var failure: ContentPackException? = null
+    ) : LiturgicalCalendar {
+        var dayCalls = 0
+
+        override fun day(date: LocalDate): LiturgicalDayInfo? {
+            dayCalls++
+            failure?.let { throw it }
+            return days[date]
+        }
+
+        override fun range(from: LocalDate, to: LocalDate): List<LiturgicalDayInfo> =
+            if (from > to) emptyList() else days.values.filter { it.date in from..to }
+    }
 
     private class FakeApi(
         var readings: ReadingsDto? = ReadingsDto(season = "Ordinary Time"),
@@ -446,4 +473,229 @@ class LiturgicalRepositoryImplTest {
         assertTrue(result is LiturgicalDayResult.Error)
         assertEquals(LiturgicalErrorKind.NO_DATA, (result as LiturgicalDayResult.Error).kind)
     }
+
+    @Test
+    fun pack_day_is_returned_first_with_provenance_and_no_network_or_cache_write() =
+        runBlocking {
+            val packDate = LocalDate.of(2027, 10, 1)
+            val packReadings = listOf(
+                LiturgicalReading(ReadingType.FIRST_READING, "Isaiah 66:10-14c"),
+                LiturgicalReading(ReadingType.RESPONSORIAL_PSALM, "Psalm 131:1-2, 3"),
+                LiturgicalReading(ReadingType.SECOND_READING, "1 Corinthians 7:25-35"),
+                LiturgicalReading(ReadingType.GOSPEL, "Matthew 18:1-5")
+            )
+            val calendar = FakeCalendar(
+                mutableMapOf(
+                    packDate to LiturgicalDayInfo(
+                        date = packDate,
+                        season = "Ordinary Time",
+                        colour = LiturgicalColour.WHITE,
+                        rank = LiturgicalRank.SOLEMNITY,
+                        celebration = "Saint Therese of the Child Jesus",
+                        readingsRefs = packReadings,
+                        source = "goa-overlay",
+                        verified = true
+                    )
+                )
+            )
+            val api = FakeApi(readingsFailure = IOException("the API must not be called"))
+            val repository = newRepository(api, calendar)
+
+            val result = repository.getLiturgicalDay(packDate)
+
+            assertTrue(result is LiturgicalDayResult.Success)
+            result as LiturgicalDayResult.Success
+            assertEquals(packDate, result.day.date)
+            assertEquals("Ordinary Time", result.day.season)
+            assertEquals("Saint Therese of the Child Jesus", result.day.celebrationName)
+            assertEquals("SOLEMNITY", result.day.celebrationType)
+            assertEquals(packReadings, result.day.readings)
+            assertFalse(result.day.properReadingsUnavailable)
+            assertEquals(LiturgicalColour.WHITE, result.day.colour)
+            assertEquals("goa-overlay", result.day.source)
+            assertEquals(true, result.day.verified)
+            assertNull("a pack day is not saved-feed data", result.cachedAt)
+            assertFalse(result.refreshFailed)
+            assertEquals("no API readings request on a pack day", 0, api.readingsCalls)
+            assertEquals("no API calendar request on a pack day", 0, api.calendarCalls)
+            assertNull(
+                "pack rows must never be written to the fallback Room cache",
+                database.liturgicalDayCacheDao().getByDateWithReadings(packDate.toString())
+            )
+        }
+
+    @Test
+    fun pack_day_with_unavailable_readings_is_a_pack_success_not_an_api_fallback() =
+        runBlocking {
+            val packDate = LocalDate.of(2027, 7, 27)
+            val calendar = FakeCalendar(
+                mutableMapOf(
+                    packDate to LiturgicalDayInfo(
+                        date = packDate,
+                        season = "Ordinary Time",
+                        colour = LiturgicalColour.RED,
+                        rank = LiturgicalRank.MEMORIAL,
+                        celebration = "Blessed Rudolph Acquaviva and Companions",
+                        readingsRefs = emptyList(),
+                        readingsUnavailable = true,
+                        source = "goa-overlay",
+                        verified = true
+                    )
+                )
+            )
+            val api = FakeApi(readingsFailure = IOException("the API must not be called"))
+            val repository = newRepository(api, calendar)
+
+            val result = repository.getLiturgicalDay(packDate) as LiturgicalDayResult.Success
+
+            assertTrue(result.day.properReadingsUnavailable)
+            assertTrue(result.day.readings.isEmpty())
+            assertEquals("goa-overlay", result.day.source)
+            assertEquals(0, api.readingsCalls)
+            assertNull(database.liturgicalDayCacheDao().getByDateWithReadings(packDate.toString()))
+        }
+
+    @Test
+    fun forced_refresh_still_uses_the_pack_and_never_calls_the_api() = runBlocking {
+        val packDate = LocalDate.of(2027, 12, 3)
+        val calendar = FakeCalendar(
+            mutableMapOf(
+                packDate to LiturgicalDayInfo(
+                    date = packDate,
+                    season = "Advent",
+                    colour = LiturgicalColour.WHITE,
+                    rank = LiturgicalRank.SOLEMNITY,
+                    celebration = "Saint Francis Xavier, Patron of India, Priest",
+                    readingsRefs = listOf(
+                        LiturgicalReading(ReadingType.GOSPEL, "Luke 10:1-16")
+                    ),
+                    source = "goa-overlay",
+                    verified = true
+                )
+            )
+        )
+        val api = FakeApi(readingsFailure = IOException("the API must not be called"))
+        val repository = newRepository(api, calendar)
+
+        val result = repository.getLiturgicalDay(packDate, forceRefresh = true)
+
+        assertTrue(result is LiturgicalDayResult.Success)
+        result as LiturgicalDayResult.Success
+        assertFalse("the pack is the ordo, not saved feed data", result.refreshFailed)
+        assertEquals("goa-overlay", result.day.source)
+        assertEquals(0, api.readingsCalls)
+        assertEquals(0, api.calendarCalls)
+        assertNull(database.liturgicalDayCacheDao().getByDateWithReadings(packDate.toString()))
+    }
+
+    @Test
+    fun pack_miss_falls_back_to_the_api_and_cache_without_pack_provenance() = runBlocking {
+        val api = successfulApi()
+        val repository = newRepository(api, FakeCalendar())
+
+        val result = repository.getLiturgicalDay(date)
+
+        assertTrue(result is LiturgicalDayResult.Success)
+        result as LiturgicalDayResult.Success
+        assertEquals("the fallback API supplies the readings", 1, api.readingsCalls)
+        assertNull("API fallback days carry no pack colour", result.day.colour)
+        assertNull("API fallback days carry no pack source", result.day.source)
+        assertNull("API fallback days carry no pack verified flag", result.day.verified)
+        assertNotNull(
+            "the fallback API row is still cached",
+            database.liturgicalDayCacheDao().getByDateWithReadings(date.toString())
+        )
+    }
+
+    @Test
+    fun typed_pack_failure_falls_back_and_is_not_reloaded_on_every_navigation() =
+        runBlocking {
+            val calendar = FakeCalendar(
+                failure = ContentPackExpiredException(
+                    "goa-calendar-2027",
+                    LocalDate.of(2027, 12, 31),
+                    LocalDate.of(2028, 1, 1)
+                )
+            )
+            val api = successfulApi()
+            val repository = newRepository(api, calendar)
+
+            val first = repository.getLiturgicalDay(date)
+            assertTrue(first is LiturgicalDayResult.Success)
+            assertNull((first as LiturgicalDayResult.Success).day.source)
+            assertEquals(1, calendar.dayCalls)
+            assertEquals(1, api.readingsCalls)
+
+            // Moving to another day must go straight to the fallback, not
+            // re-read and re-parse the broken pack again.
+            val second = repository.getLiturgicalDay(date.plusDays(1))
+            assertTrue(second is LiturgicalDayResult.Success)
+            assertEquals("the failed pack is latched after the first failure", 1, calendar.dayCalls)
+            assertEquals(2, api.readingsCalls)
+
+            // The fallback Room cache still works normally after the latch.
+            val cachedAgain = repository.getLiturgicalDay(date.plusDays(1))
+            assertNotNull((cachedAgain as LiturgicalDayResult.Success).cachedAt)
+            assertEquals(1, calendar.dayCalls)
+            assertEquals(2, api.readingsCalls)
+        }
+
+    @Test
+    fun pack_failure_with_api_down_and_no_cache_is_a_controlled_network_error() =
+        runBlocking {
+            val calendar = FakeCalendar(
+                failure = ContentPackExpiredException(
+                    "goa-calendar-2027",
+                    LocalDate.of(2027, 12, 31),
+                    LocalDate.of(2028, 1, 1)
+                )
+            )
+            val api = FakeApi(readingsFailure = IOException("offline"))
+            val repository = newRepository(api, calendar)
+
+            val result = repository.getLiturgicalDay(date)
+
+            assertTrue(result is LiturgicalDayResult.Error)
+            assertEquals(LiturgicalErrorKind.NETWORK, (result as LiturgicalDayResult.Error).kind)
+            assertEquals(1, calendar.dayCalls)
+            assertEquals(1, api.readingsCalls)
+        }
+
+    @Test
+    fun pack_row_wins_over_an_existing_fallback_cache_row_without_overwriting_it() =
+        runBlocking {
+            val calendar = FakeCalendar()
+            val api = successfulApi()
+            val repository = newRepository(api, calendar)
+
+            // First load is a pack miss, so the API result is cached.
+            repository.getLiturgicalDay(date)
+            assertEquals(1, api.readingsCalls)
+            val cachedBefore = database.liturgicalDayCacheDao().getByDateWithReadings(date.toString())
+            assertNotNull(cachedBefore)
+
+            // The pack now supplies the date: it must win without touching the
+            // network or replacing the fallback cache row.
+            calendar.days[date] = LiturgicalDayInfo(
+                date = date,
+                season = "Ordinary Time",
+                colour = LiturgicalColour.WHITE,
+                rank = LiturgicalRank.SOLEMNITY,
+                celebration = "The Assumption",
+                readingsRefs = listOf(
+                    LiturgicalReading(ReadingType.GOSPEL, "Luke 1:39-56")
+                ),
+                source = "goa-overlay",
+                verified = true
+            )
+            val packed = repository.getLiturgicalDay(date) as LiturgicalDayResult.Success
+
+            assertEquals("goa-overlay", packed.day.source)
+            assertEquals(LiturgicalColour.WHITE, packed.day.colour)
+            assertEquals(true, packed.day.verified)
+            assertNull("pack rows are not reported as saved feed data", packed.cachedAt)
+            assertEquals("the pack day made no API call", 1, api.readingsCalls)
+            val cachedAfter = database.liturgicalDayCacheDao().getByDateWithReadings(date.toString())
+            assertEquals(cachedBefore, cachedAfter)
+        }
 }

@@ -72,6 +72,9 @@ object AppDestination {
     /** API & data: the Daily Reading source, privacy and reference. */
     const val ABOUT_API = "about/api"
 
+    /** Calendar pack: bundled Goa & Daman ordo, sources, coverage and licence. */
+    const val ABOUT_CALENDAR = "about/calendar"
+
     /** Cross-references: the OpenBible.info dataset and curated deuterocanon. */
     const val ABOUT_XREFS = "about/xrefs"
 

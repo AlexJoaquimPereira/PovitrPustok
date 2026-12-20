@@ -1,20 +1,22 @@
 # 1.3.1 Romi UI translation worksheet
 
-Status: refreshed 2026-12-19. The worksheet has **294 rows**:
+Status: refreshed 2026-12-20. The worksheet has **308 rows**:
 
-- **127 `translate` rows — all filled.** The 1.3.1 base plus the 1.4 English-edition UI that
+- **125 `translate` rows — all filled.** The 1.3.1 base plus the 1.4 English-edition UI that
   was translated by hand.
-- **110 `deferred` rows — English for now.** The 1.4 study UI (notes, highlights, export/import,
+- **121 `deferred` rows — English for now.** The 1.4 study UI (notes, highlights, export/import,
   cross-references, related/parallel passages, search filters) plus the two edition "Build
-  source" labels, the DRA disclosure, the About API note, and the 16 Easter Vigil reading labels
-  added for the 1.5 calendar pack. These are the future manual Romi worklist; their `romi`
-  cells are intentionally empty.
-- **57 `keep English` rows.** Legal/licence/attribution wording, URLs and file names, proper
+  source" labels, the DRA disclosure, the About API note, the 16 Easter Vigil reading labels
+  and the 1.5 pack-first provenance and calendar-pack disclosure strings. These are the future
+  manual Romi worklist; their `romi` cells are intentionally empty.
+- **62 `keep English` rows.** Legal/licence/attribution wording, URLs and file names, proper
   names and edition names, and short universal labels. These stay English by decision.
 
-The generated locale is **371 strings (127 translated) plus 2 plurals**; the remaining 244
-strings are explicit English fallbacks (the 167 worksheet `deferred`/`keep English` rows plus the
-77 Home/Books/Search/Daily/reference strings that are outside the Romi scope).
+The generated locale is **385 strings (125 translated) plus 2 plurals**; the remaining 260
+strings are explicit English fallbacks (the 183 worksheet `deferred`/`keep English` rows plus the
+77 Home/Books/Search/Daily/reference strings that are outside the Romi scope). The rewritten
+About API lead/body are deliberately `deferred` rather than carrying their old Romi wording,
+which described the pre-1.5 API-only behaviour.
 
 ## Choosing the language in the app
 
@@ -73,6 +75,7 @@ group as follows:
 | Search filters/history (S1-14) | 6 | `search_testament_label`, `search_history_title` |
 | Edition labels/disclosure (1.4) | 3 | `about_webc_build_label`, `about_dra_build_label`, `about_dra_body` |
 | Calendar-lite Easter Vigil labels (1.5) | 16 | `reading_1`…`reading_8`, `reading_psalm_1`…`reading_psalm_8` |
+| Calendar-lite pack provenance + disclosure (1.5) | 11 | `about_api_lead`, `about_api_body`, `daily_source_checked`…`daily_source_unspecified`, `about_calendar_title`, `about_calendar_lead`, `about_calendar_body`, `about_calendar_licence_label`, `about_calendar_links_label`, `about_calendar_note` |
 
 A future pass edits only the `romi` cells, changes those rows' scope to `translate`, and runs
 `python3 tools/translations/generate_romi_strings.py`, `AppLocaleFallbackTest` and the normal

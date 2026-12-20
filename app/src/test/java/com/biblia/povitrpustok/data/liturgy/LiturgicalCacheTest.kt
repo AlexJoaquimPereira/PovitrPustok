@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.biblia.povitrpustok.data.app.AppDatabase
+import com.biblia.povitrpustok.domain.model.LiturgicalDayInfo
 import com.biblia.povitrpustok.domain.model.LiturgicalDayResult
 import com.biblia.povitrpustok.domain.model.LiturgicalErrorKind
+import com.biblia.povitrpustok.domain.repository.LiturgicalCalendar
 import com.google.gson.JsonSyntaxException
 import java.io.File
 import java.io.IOException
@@ -69,8 +71,14 @@ class LiturgicalCacheTest {
         CalendarDto(season = "Ordinary Time", celebration = CelebrationDto(name = "Assumption", type = "SOLEMNITY"))
     )
 
+    private val emptyCalendar = object : LiturgicalCalendar {
+        override fun day(date: LocalDate): LiturgicalDayInfo? = null
+
+        override fun range(from: LocalDate, to: LocalDate): List<LiturgicalDayInfo> = emptyList()
+    }
+
     private fun repository(api: CatholicReadingsApi, db: AppDatabase = database): LiturgicalRepositoryImpl =
-        LiturgicalRepositoryImpl(api, db)
+        LiturgicalRepositoryImpl(api, db, emptyCalendar)
 
     @Before
     fun setUp() {

@@ -508,6 +508,34 @@ rejects overlapping dates across packs; all failures are typed
 the first call (and retry after failure), so callers dispatch off the main
 thread.
 
+### Pack-first Daily Reading (C1-11)
+
+`LiturgicalRepositoryImpl` receives the `LiturgicalCalendar` store and queries
+`calendar.day(date)` first, inside `Dispatchers.IO` because the store's first
+query reads and parses APK assets. A hit is mapped by `CalendarPackMapper` to
+`LiturgicalDay` with `season`, `celebrationName`, `celebrationType` (the rank
+name), reading references, `properReadingsUnavailable`, and the pack's `colour`,
+`source` and `verified` fields. The result is `Success(cachedAt = null,
+refreshFailed = false)`; no API request is made, no Room row is written, and a
+forced refresh never bypasses the pack.
+
+Only a pack miss (null for that date) or a typed `ContentPackException` falls
+back to the existing API + Room path; fallback rows keep `colour`/`source`/
+`verified` as `null`, and Room remains the fallback cache only. The repository
+latches a typed pack-load failure for its singleton lifetime (`calendarUnavailable`,
+double-checked under a lock) so a broken or expired pack is not re-read and
+re-parsed on every day navigation; a process restart or app update retries.
+Because the store is fail-closed across all bundled calendar packs, a future
+2028 pack must replace or deliberately skip an expired 2027 pack rather than
+coexisting with it.
+
+`DailyReadingProvenance` turns a pack row's `source` id into a readable label
+(`ccbi-ordo-2027` → “CCBI Ordo 2027”, `goa-overlay` → “Goa and Daman particular
+calendar”, unknown ids verbatim) and its `verified` flag into the provenance line
+shown under the day identity (`daily.provenance`). `AboutCalendarScreen`
+(`about/calendar`) is the pack's own disclosure page; `AboutApiScreen` now
+describes the API as fallback only and states that pack days make no request.
+
 ### Liturgical date and timezone (C1-09)
 
 The liturgical date is the device's local civil date. `DataModule` provides

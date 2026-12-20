@@ -148,6 +148,17 @@ them off the main thread. Expiry is evaluated on the local civil date
 (`LocalDate.now()` in the device zone), matching Daily Reading's “today”: on
 local 2028-01-01 the 2027 pack is expired even while UTC is still 2027-12-31.
 
+Daily Reading consumes the store through `LiturgicalRepositoryImpl` (C1-11),
+pack-first on `Dispatchers.IO`. A pack hit makes no API request, writes no Room
+row and ignores forced refresh; a pack miss or typed `ContentPackException`
+falls back to the API + Room path, and a pack failure is latched for the process
+so a broken pack is not reloaded on every navigation. Pack rows surface their
+`source`/`verified` provenance on Daily Reading; the pack's sources, coverage,
+CC0 1.0 compilation licence, attribution and no-ecclesiastical-review note are
+disclosed on `AboutCalendarScreen` (`about/calendar`), while `AboutApiScreen`
+describes the API as fallback only. A future 2028 pack must replace or skip the
+expired 2027 pack, because the store fails closed across all calendar packs.
+
 ## Current packs
 
 ### `goa-calendar-2027`

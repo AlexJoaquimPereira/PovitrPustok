@@ -18,8 +18,10 @@ import com.biblia.povitrpustok.ui.rememberAppVersionName
  * The single place Settings, Home and the Reader open. It states what the app
  * is (an independent publication, not a diocesan product), which version is
  * running, and then hands off to one page per disclosure type:
- * [AboutSourceEditionScreen], [AboutWebcScreen], [AboutDraScreen],
- * [AboutApiScreen], [AboutLicensesScreen] and [AboutCreditsScreen]. Keeping the
+ * [AboutSourceEditionScreen], [AboutWebcScreen], [AboutDraScreen], the
+ * [AboutApiScreen] fallback feed page, the [AboutCalendarScreen] bundled
+ * calendar-pack page, [AboutXrefsScreen], [AboutLicensesScreen] and
+ * [AboutCreditsScreen]. Keeping the
  * disclosures apart keeps every page short and gives each claim its own
  * address — the two English editions included, because each has its own source,
  * build source, licence and attribution.
@@ -41,6 +43,7 @@ fun AboutScreen(
     onOpenWebc: () -> Unit,
     onOpenDra: () -> Unit,
     onOpenApi: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onOpenXrefs: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenCredits: () -> Unit,
@@ -106,6 +109,13 @@ fun AboutScreen(
                 subtitle = stringResource(R.string.about_api_subtitle),
                 onClick = onOpenApi,
                 tag = "about.api"
+            )
+            AboutRowDivider()
+            AboutEntryRow(
+                title = stringResource(R.string.about_calendar_title),
+                subtitle = stringResource(R.string.about_calendar_subtitle),
+                onClick = onOpenCalendar,
+                tag = "about.calendar"
             )
             AboutRowDivider()
             AboutEntryRow(

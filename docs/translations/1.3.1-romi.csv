@@ -89,13 +89,13 @@ about_source_centre,keep English,Dhormprantik Povitr Pustokachea Vavracho Kendr,
 about_source_centre_english,keep English,"(Goa Diocesan Centre for Biblical Apostolate, St. Pius X, Pastoral Institute, Old-Goa 403 402)",,Legal/proper name; review before translating.
 about_api_title,translate,API & data,API ani data,
 about_api_subtitle,translate,"Daily Reading source, privacy and reference","Dispottim Vachpancho strotr, privacy, ani sondhorbh",
-about_api_lead,translate,"Daily Reading uses the Catholic Readings API, maintained by cpbjr.","Dispottim Vachpam cpbjr-achi ""Catholic Readings API"" vapurta.",Legal/proper name; review before translating.
-about_api_body,translate,"The app sends only the date it is asking for. It collects no personal data, keeps no account and sends no analytics.","Ho app vicharta toch tarikh dhaddta. Her kosloch khasgi data ghena, na mhonn kosloch account korina va vishleshana dhaddna.",Legal/proper name; review before translating.
+about_api_lead,deferred,"Daily Reading uses the bundled Goan calendar pack first. Dates outside its coverage, or when the pack cannot load, fall back to the Catholic Readings API maintained by cpbjr.",,C1-11: pack-first rewrite; manual Romi translation pending.
+about_api_body,deferred,"On a bundled calendar day the app makes no request: the date, celebration and reading references come from the pack inside the app. When a fallback day needs the network, it sends only the date it is asking for. It collects no personal data, keeps no account and sends no analytics.",,C1-11: pack-first rewrite; manual Romi translation pending.
 about_api_links_label,keep English,LINKS,,
 about_api_website,keep English,Website,,Proper name/link label; owner decides.
 about_api_repo,keep English,GitHub repository,,Proper name/link label; owner decides.
 about_api_license,keep English,MIT License,,Proper name/link label; owner decides.
-about_api_note,deferred,"The feed follows the US calendar. Goan celebrations and their proper reading references are corrected locally.",,Updated 2026-12-19 for encoded Goan proper readings; manual Romi translation pending.
+about_api_note,deferred,"The API feed follows the US calendar. Outside the bundled pack's coverage, local Goan corrections still apply to those fallback days. The Calendar pack page describes the bundle, its sources and its licence.",,Updated 2026-12-20 for pack-first Daily Reading; manual Romi translation pending.
 about_api_reference_label,translate,REFERENCE,SONDHORBH,
 about_api_reference_title,keep English,Universalis Goa,,Proper name/link label; owner decides.
 about_api_reference_body,translate,Used for manual cross-checking only. Nothing from Universalis is bundled in the app or copied into its data.,"Hem fokot hatatlea cross-checking-a khatir vapurla. ""Universalis""-koddlean kitench hea app-ant ghatlem na.",Legal/proper name; review before translating.
@@ -293,3 +293,17 @@ reading_psalm_5,deferred,Psalm 5,,1.5 calendar pack Easter Vigil label; English 
 reading_psalm_6,deferred,Psalm 6,,1.5 calendar pack Easter Vigil label; English fallback.
 reading_psalm_7,deferred,Psalm 7,,1.5 calendar pack Easter Vigil label; English fallback.
 reading_psalm_8,deferred,Psalm 8,,1.5 calendar pack Easter Vigil label; English fallback.
+daily_source_checked,deferred,Source: %1$s · checked against public sources,,1.5 calendar pack provenance; English fallback.
+daily_source_unchecked,deferred,Source: %1$s · not yet checked against public sources,,1.5 calendar pack provenance; English fallback.
+daily_source_unspecified,deferred,Source: %1$s,,1.5 calendar pack provenance; English fallback.
+about_calendar_title,deferred,Calendar pack,,1.5 calendar pack disclosure; manual Romi translation pending.
+about_calendar_subtitle,keep English,Goa & Daman 2027 · CC0 1.0 compilation,,Licence wording; keep English.
+about_calendar_lead,deferred,"Daily Reading uses the bundled Goa and Daman liturgical calendar pack for the dates it covers, before trying any online readings feed.",,1.5 calendar pack disclosure; manual Romi translation pending.
+about_calendar_body,deferred,"The 2027 pack covers 29 November 2026 to 31 December 2027. It carries each day's date, celebration name, rank, colour and Scripture reading references. The facts were compiled from the public CCBI Liturgical Calendar (Ordo) 2027 and the Archdiocese of Goa and Daman particular calendar. No Lectionary, Missal, Ordo or bulletin prose is reproduced; Bible text is supplied by the app's local corpus.",,1.5 calendar pack disclosure; manual Romi translation pending.
+about_calendar_licence_label,deferred,LICENCE,,1.5 calendar pack disclosure; manual Romi translation pending.
+about_calendar_licence,keep English,"CC0 1.0 for this project's compilation of calendar facts and reading references. This dedication applies only to the compilation, not to the underlying source editions.",,Licence wording; keep English.
+about_calendar_attribution,keep English,Calendar dates and reading references compiled from the CCBI Liturgical Calendar (Ordo) 2027 and the Archdiocese of Goa and Daman particular calendar; no Lectionary or Missal text is reproduced.,,Attribution; keep English.
+about_calendar_links_label,deferred,SOURCE,,1.5 calendar pack disclosure; manual Romi translation pending.
+about_calendar_source_label,keep English,CCBI Liturgical Calendar (Ordo) 2027,,Proper name/link label; keep English.
+about_calendar_source_meta,keep English,CCBI General Secretariat,,Proper name; keep English.
+about_calendar_note,deferred,"Compiled and checked by the project from public sources. It is not produced, reviewed or approved by the CCBI, the Archdiocese of Goa and Daman or any ecclesiastical authority. Where the pack does not cover a date, Daily Reading falls back to the readings feed and the local Goan corrections.",,1.5 calendar pack disclosure; manual Romi translation pending.

@@ -173,9 +173,15 @@ testing but **not** the FTS5 verification item.
 
 - Settings > About is a **landing page**; every disclosure type has its own page under
   `feature/about` (Source edition, World English Bible, Douay-Rheims, API & data,
-  Cross-references, Software licences, App licence, Typeface licence).
+  Calendar pack, Cross-references, Software licences, App licence, Typeface licence).
   Credits is a project/maintainer page, not a disclosure index. It also carries the manual Romi UI
   translation attribution (the developer's own work); that is a project fact, not a disclosure page.
+- The **Calendar pack** page (`AboutCalendarScreen`, route `about/calendar`) is the disclosure for
+  the bundled `goa-calendar-2027` pack: coverage, CCBI Ordo source link, CC0 1.0 compilation-only
+  licence, manifest attribution and the statement that it is self-checked and not produced,
+  reviewed or approved by an ecclesiastical authority. The **API & data** page describes the
+  Catholic Readings API as the fallback for dates outside the pack (or a pack load failure) and
+  states that pack days make no request; never let it imply API-only Daily Reading.
 - The two bundled English editions are separate disclosures, not variants of the Konkani Source
   edition page: `AboutWebcScreen` (`about/webc`) and `AboutDraScreen` (`about/dra`) each carry their
   own source link, build source, public-domain licence and attribution. Settings names the editions

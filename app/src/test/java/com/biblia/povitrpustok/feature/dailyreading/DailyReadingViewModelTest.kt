@@ -1,6 +1,7 @@
 package com.biblia.povitrpustok.feature.dailyreading
 
 import androidx.lifecycle.SavedStateHandle
+import com.biblia.povitrpustok.domain.model.LiturgicalColour
 import com.biblia.povitrpustok.domain.model.LiturgicalDay
 import com.biblia.povitrpustok.domain.model.LiturgicalDayResult
 import com.biblia.povitrpustok.domain.model.LiturgicalErrorKind
@@ -95,6 +96,41 @@ class DailyReadingViewModelTest {
         assertEquals(listOf(LocalDate.of(2026, 8, 15)), repository.requestedDates)
         assertTrue(viewModel.uiState.value is DailyReadingUiState.Success)
     }
+
+    @Test
+    fun load_carries_pack_colour_and_provenance_in_success_state() =
+        runTest(dispatcher.scheduler) {
+            val today = LocalDate.of(2027, 10, 1)
+            val packDay = LiturgicalDay(
+                date = today,
+                season = "Ordinary Time",
+                celebrationName = "Saint Therese of the Child Jesus",
+                celebrationType = "SOLEMNITY",
+                celebrationDescription = null,
+                celebrationQuote = null,
+                readings = emptyList(),
+                colour = LiturgicalColour.WHITE,
+                source = "goa-overlay",
+                verified = true
+            )
+            val repository = FakeLiturgicalRepository(LiturgicalDayResult.Success(packDay))
+            val viewModel = DailyReadingViewModel(
+                repository,
+                FakeResolver(),
+                SavedStateHandle()
+            ) { today }
+
+            viewModel.load()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value as DailyReadingUiState.Success
+            assertEquals(packDay, state.day)
+            assertEquals(LiturgicalColour.WHITE, state.day.colour)
+            assertEquals("goa-overlay", state.day.source)
+            assertEquals(true, state.day.verified)
+            assertNull("pack days are not offline-saved API data", state.cachedAt)
+            assertEquals(false, repository.forcedRefreshes.single())
+        }
 
     @Test
     fun resume_refreshes_only_when_the_local_date_changes() = runTest(dispatcher.scheduler) {

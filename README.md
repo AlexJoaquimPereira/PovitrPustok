@@ -137,10 +137,16 @@ from the application database.
 * Persisted in the mutable application database; **never** written to the Bible databases.
 
 ### 2.7 Daily Reading
-* Fetches the Catholic lectionary for a date from the
-  [Catholic Readings API](https://cpbjr.github.io/catholic-readings-api/) and supplies the actual
-  Bible text from the local corpus.
-* **Cache-first, date-keyed** policy owned by the repository:
+* The bundled Goa & Daman calendar pack (`goa-calendar-2027`, covering 29 November 2026 through
+  31 December 2027) is the primary ordo. On a pack day, Daily Reading shows the packed
+  celebration, colour, reading references and a source/verified provenance line, and makes **no
+  network request**. Pack rows are never written to the Room cache, and Update never bypasses the
+  pack.
+* Dates outside the pack, or a pack that fails with a typed `ContentPackException`, fall back to
+  the [Catholic Readings API](https://cpbjr.github.io/catholic-readings-api/); the actual Bible
+  text always comes from the local corpus. A failed pack is latched for the process so it is not
+  re-parsed on every day navigation.
+* Fallback **cache-first, date-keyed** policy owned by the repository:
   * cached for that date → return cache;
   * otherwise fetch → save on success → return;
   * fetch failed + cache exists → return stale cache;
@@ -150,6 +156,8 @@ from the application database.
   injectable `dateProvider` seam), so the liturgical day changes at local midnight. Cache freshness
   timestamps are formatted in the device time zone.
 * No polling and no background scheduling; yesterday's cache never satisfies today.
+* The pack's sources, CC0 1.0 compilation licence, attribution and coverage are disclosed on
+  Settings → About → Calendar pack; API & data describes the fallback feed only.
 
 ### 2.8 Theming
 Material 3 light and dark themes with a blue reading-focused accent, custom typography and a
@@ -227,7 +235,8 @@ the suite and keep their existing top bar and back handling.
 | `about/source-edition` | Source edition disclosure | — |
 | `about/webc` | World English Bible (Catholic) disclosure | — |
 | `about/dra` | Douay-Rheims 1899 disclosure | — |
-| `about/api` | API and data disclosure | — |
+| `about/api` | API and data disclosure (fallback readings feed) | — |
+| `about/calendar` | Calendar pack disclosure (sources, coverage, CC0 1.0 compilation licence) | — |
 | `about/xrefs` | Cross-references disclosure (OpenBible.info dataset + curated CC0 deuterocanon) | — |
 | `about/licenses` | Software licences | — |
 | `about/licenses/app` | App licence (full Apache-2.0 text) | — |
@@ -509,7 +518,12 @@ reads the bundled calendar pack lazily and answers `day(date)` / `range(from, to
 `LiturgicalDayInfo` rows (season, colour, rank, celebration, typed reading references,
 `readingsUnavailable`, `source`, `verified`); `CalendarPackParser` strictly validates the
 payload and maps the Easter Vigil `READING_1`…`READING_8` / `PSALM_1`…`PSALM_8` reading
-types explicitly.
+types explicitly. `LiturgicalRepositoryImpl` (C1-11) queries the pack first on
+`Dispatchers.IO` and falls back to the API + Room only on a pack miss or typed
+`ContentPackException`; a failed pack is latched for the process, pack rows never touch Room or
+the network, and Update never bypasses a pack day. Daily Reading surfaces the pack's
+`source`/`verified` flag, and Settings → About → Calendar pack discloses the source link,
+coverage, CC0 1.0 compilation licence, attribution and no-ecclesiastical-review note.
 
 ---
 
@@ -885,7 +899,8 @@ Settings > About opens a landing page; every disclosure type has its own page un
 | Source edition | Diocesan acknowledgement and copyright for the Konkani corpus |
 | World English Bible | The WEBC edition: source and build source, public-domain licence, the unmodified-redistribution and trademark statements, and the eBible.org non-affiliation note |
 | Douay-Rheims 1899 | The American Edition 1899: source and build source, public-domain licence, and the Vulgate-based numbering note (Vulgate Psalm 22 = Hebrew Psalm 23) |
-| API & data | Links to the source website, repository and licence for external data (Daily Reading) |
+| API & data | Fallback source for dates outside the bundled calendar pack (or a pack load failure): links to the source website, repository and licence, and the statement that pack days send nothing |
+| Calendar pack | The bundled Goa & Daman 2027 calendar pack: coverage, source link, CC0 1.0 compilation-only licence, manifest attribution and the no-ecclesiastical-review note |
 | Cross-references | The bundled OpenBible.info dataset: source and data links, CC BY 4.0 licence and attribution, the KJV-versification caveat, and the project-curated CC0 deuterocanon annotation attribution |
 | Software licences | Third-party licence links, plus the entry to the App licence page with the complete Apache-2.0 text |
 | Typeface licence | The bundled Atkinson Hyperlegible face and the complete SIL OFL 1.1 text, reached from the TYPEFACES section of Software licences |

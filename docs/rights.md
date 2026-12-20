@@ -34,7 +34,7 @@ fails after it passes. Cell text must not contain a literal `|`; the build-time 
 | xrefs-deuterocanon-curated | Curated deuterocanon cross-reference annotations (32 links) | shipped | Alex Pereira | CC0-1.0 | Deuterocanon cross-reference annotations curated by the PovitrPustok project, released under CC0 1.0 | - | worldwide | none | `tools/xrefs/curated_deuterocanon.tsv`; `AboutXrefsScreen.kt` |
 | douay-annotations | Douay-Rheims annotations | planned | Public domain | CC0-1.0 | Douay-Rheims annotations | - | worldwide | none | Deferred past 1.4; not shipped |
 | commentary | Haydock and Catena Aurea commentary | planned | Public domain | Public domain | Haydock / Catena Aurea | - | worldwide | none | Planned 1.6 (roadmap A1-06); not shipped |
-| calendar-lectionary-pack | Annual Goa & Daman calendar/lectionary pack (`goa-calendar-2027`) | shipped | Alex Pereira (compilation) | CC0-1.0 | Calendar dates and reading references compiled from the CCBI Liturgical Calendar (Ordo) 2027 and the Archdiocese of Goa and Daman particular calendar; no Lectionary or Missal text is reproduced | goa-calendar-2027 | IN | 2027-12-31 | `app/src/main/assets/packs/goa-calendar-2027/`; `tools/calendar/`; compiled 2026-12-19 from public CCBI Ordo 2027 and Sé Cathedral bulletins; no source text reproduced; permissions not pursued per owner decision 2026-12-18 |
+| calendar-lectionary-pack | Annual Goa & Daman calendar/lectionary pack (`goa-calendar-2027`) | shipped | Alex Pereira (compilation) | CC0-1.0 | Calendar dates and reading references compiled from the CCBI Liturgical Calendar (Ordo) 2027 and the Archdiocese of Goa and Daman particular calendar; no Lectionary or Missal text is reproduced | goa-calendar-2027 | IN | 2027-12-31 | `app/src/main/assets/packs/goa-calendar-2027/`; `tools/calendar/`; `AboutCalendarScreen.kt`; compiled 2026-12-19 from public CCBI Ordo 2027 and Sé Cathedral bulletins; no source text reproduced; permissions not pursued per owner decision 2026-12-18 |
 | llm-providers | User-selected LLM providers (BYOK) | planned | Provider terms | Provider terms (BYOK) | User-selected provider | - | user jurisdiction | none | Planned 1.6; no developer key or proxy |
 <!-- rights-register:end -->
 
@@ -59,6 +59,9 @@ fails after it passes. Cell text must not contain a literal `|`; the build-time 
   Liturgical Calendar (Ordo) 2027 and public Archdiocese/Sé Cathedral bulletins; written permission
   and an external reviewer are on hold per the owner decision of 2026-12-18, and the CC0-1.0
   dedication applies only to the project's compilation, not to the underlying source editions.
+  The disclosure page is Settings > About > Calendar pack (`AboutCalendarScreen`), which carries
+  the CCBI source link, coverage, manifest attribution, compilation-only licence and the
+  no-ecclesiastical-review statement.
 - The bundled `goa-calendar-2027` pack has its shipped row above. Every future pack must add a
   `shipped` row whose `covers` includes the pack id; `RightsRegisterTest` fails otherwise.
 - The register points at the evidence; it does not replace the licence texts or the permission

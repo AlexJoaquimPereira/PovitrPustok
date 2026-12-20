@@ -2,12 +2,15 @@ package com.biblia.povitrpustok.ui
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.biblia.povitrpustok.MainActivity
+import com.biblia.povitrpustok.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -64,6 +67,30 @@ class DailyReadingUiTest {
         composeRule.onNodeWithTag("daily.next").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) { dateText() != today }
         assertNotEquals(today, dateText())
+    }
+
+    @Test
+    fun bundled_calendar_days_surface_their_source_and_check_status() {
+        composeRule.onNodeWithTag("home.daily").performClick()
+        waitForDaily()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("daily.provenance").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithTag("daily.gospel").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithText(
+                    composeRule.activity.getString(R.string.reader_retry)
+                ).fetchSemanticsNodes().isNotEmpty()
+        }
+        val hasProvenance = composeRule.onAllNodesWithTag("daily.provenance")
+            .fetchSemanticsNodes().isNotEmpty()
+        Assume.assumeTrue(
+            "the bundled calendar pack does not cover this device date",
+            hasProvenance
+        )
+
+        composeRule.onNodeWithTag("daily.provenance")
+            .assertIsDisplayed()
+            .assertTextContains("Source:", substring = true)
+            .assertTextContains("checked against public sources", substring = true)
     }
 
     @Test

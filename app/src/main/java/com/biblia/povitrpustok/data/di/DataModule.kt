@@ -166,8 +166,9 @@ object DataModule {
     @Singleton
     fun provideLiturgicalRepository(
         api: CatholicReadingsApi,
-        appDatabase: AppDatabase
-    ): LiturgicalRepository = LiturgicalRepositoryImpl(api, appDatabase)
+        appDatabase: AppDatabase,
+        calendar: LiturgicalCalendar
+    ): LiturgicalRepository = LiturgicalRepositoryImpl(api, appDatabase, calendar)
 
     @Provides
     @Singleton

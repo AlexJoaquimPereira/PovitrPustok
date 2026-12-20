@@ -63,6 +63,7 @@ class AboutUiTest {
         composeRule.onNodeWithTag("about.version").assertIsDisplayed()
         composeRule.onNodeWithTag("about.source").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about.api").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("about.calendar").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about.xrefs").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about.licenses").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about.credits").performScrollTo().assertIsDisplayed()
@@ -103,8 +104,50 @@ class AboutUiTest {
         composeRule.onNodeWithTag("about.api.reference").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("maintained by cpbjr", substring = true)
             .assertIsDisplayed()
+        // C1-11: the page must say the bundled pack is primary and that pack
+        // days make no request, not imply API-only behaviour.
+        composeRule.onNodeWithText("bundled Goan calendar pack first", substring = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("makes no request", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
 
         composeRule.onNodeWithTag("about.api.back").performClick()
+        waitForTag("about.screen")
+    }
+
+    @Test
+    fun calendar_pack_page_states_coverage_licence_attribution_and_source() {
+        openAboutFromSettings()
+        composeRule.onNodeWithTag("about.calendar").performScrollTo().performClick()
+        waitForTag("about.calendar.screen")
+
+        composeRule.onNodeWithTag("about.calendar.body")
+            .assertTextContains("29 November 2026", substring = true)
+            .assertTextContains("31 December 2027", substring = true)
+            .assertTextContains("No Lectionary, Missal, Ordo", substring = true)
+        composeRule.onNodeWithTag("about.calendar.licence_label")
+            .performScrollTo()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Heading, Unit))
+        composeRule.onNodeWithTag("about.calendar.licence")
+            .performScrollTo()
+            .assertTextContains("CC0 1.0", substring = true)
+            .assertTextContains("compilation", substring = true)
+            .assertTextContains("not to the underlying source editions", substring = true)
+        composeRule.onNodeWithTag("about.calendar.attribution")
+            .performScrollTo()
+            .assertTextContains("CCBI Liturgical Calendar (Ordo) 2027", substring = true)
+            .assertTextContains("Archdiocese of Goa and Daman", substring = true)
+        composeRule.onNodeWithTag("about.calendar.source")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertTextContains("CCBI Liturgical Calendar (Ordo) 2027", substring = true)
+            .assertTextContains("ccbi.in", substring = true)
+        composeRule.onNodeWithTag("about.calendar.note")
+            .performScrollTo()
+            .assertTextContains("not produced, reviewed or approved", substring = true)
+
+        composeRule.onNodeWithTag("about.calendar.back").performClick()
         waitForTag("about.screen")
     }
 

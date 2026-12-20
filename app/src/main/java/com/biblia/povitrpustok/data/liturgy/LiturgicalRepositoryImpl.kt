@@ -1,9 +1,12 @@
 package com.biblia.povitrpustok.data.liturgy
 
+import com.biblia.povitrpustok.core.result.ContentPackException
 import com.biblia.povitrpustok.data.app.AppDatabase
 import com.biblia.povitrpustok.data.app.LiturgicalDayCacheDao
+import com.biblia.povitrpustok.domain.model.LiturgicalDayInfo
 import com.biblia.povitrpustok.domain.model.LiturgicalDayResult
 import com.biblia.povitrpustok.domain.model.LiturgicalErrorKind
+import com.biblia.povitrpustok.domain.repository.LiturgicalCalendar
 import com.biblia.povitrpustok.domain.repository.LiturgicalRepository
 import com.google.gson.JsonSyntaxException
 import java.io.IOException
@@ -21,33 +24,59 @@ import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
 /**
- * [LiturgicalRepository] over the Catholic Readings API
- * (implementation plan §8, §19, §16).
+ * [LiturgicalRepository] over the bundled Goan calendar pack, with the
+ * Catholic Readings API + Room cache as fallback (1.5 C1-11).
  *
- * The repository owns composition of the two external resources (readings
- * endpoint + calendar endpoint) and maps failures to controlled
- * [LiturgicalDayResult.Error] states — no HTTP/DTO/JSON types reach the
- * domain. Both resources are required for a complete day (§19); either
+ * The bundled calendar pack is the ordo and is tried first, on
+ * [Dispatchers.IO] because its first query reads/parses APK assets. A pack hit
+ * returns immediately with its colour/source/verified provenance and never
+ * touches the network or Room — including on a forced refresh. Room is only a
+ * fallback cache for API days and is never written from pack rows.
+ *
+ * The repository falls back to the API + Room path only when the packed
+ * calendar has no row for the date or fails with a typed
+ * [ContentPackException] (missing, expired, malformed, checksum etc.). A pack
+ * load failure is latched for the lifetime of this singleton so a broken pack
+ * is not re-read and re-parsed on every day navigation; the fallback path then
+ * serves all dates until the next process/app update.
+ *
+ * On the fallback path the repository owns composition of the two external
+ * resources (readings endpoint + calendar endpoint) and maps failures to
+ * controlled [LiturgicalDayResult.Error] states — no HTTP/DTO/JSON types reach
+ * the domain. Both resources are required for a complete day (§19); either
  * failure is a controlled error, never a crash.
  */
 @Singleton
 class LiturgicalRepositoryImpl @Inject constructor(
     private val api: CatholicReadingsApi,
-    private val appDatabase: AppDatabase
+    private val appDatabase: AppDatabase,
+    private val calendar: LiturgicalCalendar
 ) : LiturgicalRepository {
 
     /**
-     * Date-keyed cache policy (corrective phase Issue 10):
-     *  - cached row for this date        -> return cached (no network);
-     *  - no cache                        -> fetch, save on success, return;
-     *  - fetch failed + cache appeared   -> return cached (robustness);
-     *  - fetch failed + no cache         -> the network error state.
+     * Latches a typed pack-load failure for this singleton's lifetime so day
+     * navigation does not retry (and re-parse) a broken pack each time.
+     */
+    @Volatile
+    private var calendarUnavailable: Boolean = false
+
+    private val calendarLock = Any()
+
+    /**
+     * Date-keyed fallback policy (corrective phase Issue 10):
+     *  - bundled pack has the date          -> return it (no network, no Room);
+     *  - cached row for this date           -> return cached (no network);
+     *  - no cache                           -> fetch, save on success, return;
+     *  - fetch failed + cache appeared      -> return cached (robustness);
+     *  - fetch failed + no cache            -> the network error state.
      *
      * A forced refresh that falls back to the cache is still a [Success],
      * but carries `refreshFailed = true` so the UI can say the update failed
-     * instead of implying the day was already current (P1-2).
+     * instead of implying the day was already current (P1-2). A forced
+     * refresh never bypasses the bundled pack: the pack is the ordo, not a
+     * cache of the network feed.
      *
-     * Only successful responses are ever stored, so a malformed response
+     * Only successful API responses are ever stored, so a malformed response
      * can never overwrite a valid cache entry. The key is the local
      * calendar date, so yesterday's entry never satisfies today. No
      * polling: the caller (Daily Reading screen) fetches at most once per
@@ -58,6 +87,12 @@ class LiturgicalRepositoryImpl @Inject constructor(
         forceRefresh: Boolean
     ): LiturgicalDayResult =
         withContext(Dispatchers.IO) {
+            packedDay(date)?.let { packed ->
+                return@withContext LiturgicalDayResult.Success(
+                    day = CalendarPackMapper.toLiturgicalDay(packed)
+                )
+            }
+
             val dateKey = date.toString()
             if (!forceRefresh) {
                 cacheDao.getByDateWithReadings(dateKey)?.let { cached ->
@@ -117,6 +152,24 @@ class LiturgicalRepositoryImpl @Inject constructor(
                 }
             }
         }
+
+    /**
+     * Queries the bundled pack. A miss returns null (fallback to API/Room); a
+     * typed [ContentPackException] latches the pack as unavailable for this
+     * repository so broken assets are not reloaded on every navigation.
+     */
+    private fun packedDay(date: LocalDate): LiturgicalDayInfo? {
+        if (calendarUnavailable) return null
+        return synchronized(calendarLock) {
+            if (calendarUnavailable) return@synchronized null
+            try {
+                calendar.day(date)
+            } catch (e: ContentPackException) {
+                calendarUnavailable = true
+                null
+            }
+        }
+    }
 
     private suspend fun fetchFromNetwork(date: LocalDate): LiturgicalDayResult =
         try {
